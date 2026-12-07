@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from pathlib import Path
 
-from instance_manager import DEFAULT_CORE, InstanceManager
+from instance_manager import DEFAULT_CORE, DEFAULT_USER_AGENT, InstanceManager
 
 
 BG = "#111719"
@@ -262,6 +262,7 @@ class AddInstanceDialog(tk.Toplevel):
         self.grab_set()
         self.name_var = tk.StringVar()
         self.source_var = tk.StringVar()
+        self.user_agent_var = tk.StringVar(value=DEFAULT_USER_AGENT)
         self.proxy_var = tk.StringVar(value=str(self._next_port(17890)))
         self.controller_var = tk.StringVar(value=str(self._next_port(19090)))
         self._build()
@@ -288,12 +289,13 @@ class AddInstanceDialog(tk.Toplevel):
         self._field(frame, 3, label, self.source_var)
         if self.source_type == "file":
             tk.Button(frame, text="浏览…", command=self._browse, bg=PANEL_ALT, fg=TEXT, relief="flat", padx=10, pady=7).grid(row=3, column=2, sticky="e", padx=(8, 0), pady=6)
-        self._field(frame, 4, "本地代理端口（HTTP + SOCKS）", self.proxy_var)
-        self._field(frame, 5, "本地控制端口", self.controller_var)
+        self._field(frame, 4, "订阅 User-Agent", self.user_agent_var)
+        self._field(frame, 5, "本地代理端口（HTTP + SOCKS）", self.proxy_var)
+        self._field(frame, 6, "本地控制端口", self.controller_var)
         tk.Label(frame, text="订阅内容需是 Clash/Mihomo YAML 或代理节点 YAML。保存后可随时更新。",
-                 bg=BG, fg=MUTED, wraplength=440, justify="left", font=("Segoe UI", 9)).grid(row=6, column=0, columnspan=3, sticky="w", pady=(8, 16))
+                 bg=BG, fg=MUTED, wraplength=440, justify="left", font=("Segoe UI", 9)).grid(row=7, column=0, columnspan=3, sticky="w", pady=(8, 16))
         actions = tk.Frame(frame, bg=BG)
-        actions.grid(row=7, column=0, columnspan=3, sticky="e")
+        actions.grid(row=8, column=0, columnspan=3, sticky="e")
         tk.Button(actions, text="取消", command=self.destroy, bg=PANEL_ALT, fg=TEXT, relief="flat", padx=15, pady=8).pack(side="left", padx=5)
         tk.Button(actions, text="添加实例", command=self._save, bg=ACCENT, fg="#10201c", relief="flat", padx=15, pady=8,
                   font=("Segoe UI Semibold", 9)).pack(side="left", padx=5)
@@ -318,7 +320,7 @@ class AddInstanceDialog(tk.Toplevel):
         try:
             item = self.manager.create(
                 self.name_var.get(), self.source_type, self.source_var.get(),
-                int(self.proxy_var.get()), int(self.controller_var.get()),
+                int(self.proxy_var.get()), int(self.controller_var.get()), self.user_agent_var.get(),
             )
         except ValueError as exc:
             messagebox.showerror("无法添加实例", str(exc), parent=self)

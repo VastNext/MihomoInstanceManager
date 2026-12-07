@@ -21,6 +21,7 @@ import yaml
 APP_NAME = "Mihomo 实例管理器"
 DEFAULT_CORE = Path(r"D:\Software\Clash Verge\verge-mihomo.exe")
 MAX_CONFIG_BYTES = 10 * 1024 * 1024
+DEFAULT_USER_AGENT = "clash-verge/v2.2.3"
 
 
 @dataclass
@@ -31,6 +32,8 @@ class Instance:
     source: str
     proxy_port: int
     controller_port: int
+    user_agent: str = DEFAULT_USER_AGENT
+    dns_port: int = 0
 
 
 class InstanceManager:
@@ -49,7 +52,7 @@ class InstanceManager:
             return []
         try:
             rows = json.loads(self.catalog_path.read_text(encoding="utf-8"))
-            return [Instance(**row) for row in rows]
+            return [Instance(**({"user_agent": DEFAULT_USER_AGENT, "dns_port": 0, **row})) for row in rows]
         except (json.JSONDecodeError, TypeError, KeyError) as exc:
             raise ValueError(f"实例清单无法读取：{exc}") from exc
 
@@ -75,9 +78,6 @@ class InstanceManager:
             raise ValueError("文件不是 Mihomo YAML 配置，也不是节点列表。")
         if loaded.get("listeners"):
             raise ValueError("该 YAML 还定义了额外监听端口；第一版只管理 mixed-port。请先移除 listeners 后再导入。")
-        dns = loaded.get("dns")
-        if isinstance(dns, dict) and dns.get("listen"):
-            raise ValueError("该 YAML 定义了独立 DNS 监听端口；第一版暂不管理 DNS 入站，请先移除 dns.listen 后再导入。")
         proxies = loaded.get("proxies", [])
         providers = loaded.get("proxy-providers", {})
         if not proxies and not providers:
@@ -93,7 +93,7 @@ class InstanceManager:
         return loaded
 
     @staticmethod
-    def _patched_config(config: dict[str, Any], proxy_port: int, controller_port: int) -> dict[str, Any]:
+    def _patched_config(config: dict[str, Any], proxy_port: int, controller_port: int, dns_port: int = 0) -> dict[str, Any]:
         config = dict(config)
         for key in ("port", "socks-port", "redir-port", "tproxy-port"):
             config.pop(key, None)
@@ -110,13 +110,20 @@ class InstanceManager:
             tun = dict(tun)
             tun["enable"] = False
             config["tun"] = tun
+        dns = config.get("dns")
+        if isinstance(dns, dict) and dns.get("listen"):
+            if not dns_port:
+                raise ValueError("配置启用了 DNS 入站，但未分配 DNS 端口。请删除实例后重新添加。")
+            dns = dict(dns)
+            dns["listen"] = f"127.0.0.1:{dns_port}"
+            config["dns"] = dns
         return config
 
     @staticmethod
-    def _fetch_url(url: str) -> bytes:
+    def _fetch_url(url: str, user_agent: str = DEFAULT_USER_AGENT) -> bytes:
         if not url.lower().startswith("https://"):
             raise ValueError("订阅地址必须使用 HTTPS。")
-        request = urllib.request.Request(url, headers={"User-Agent": "MihomoInstanceManager/0.1"})
+        request = urllib.request.Request(url, headers={"User-Agent": user_agent.strip() or DEFAULT_USER_AGENT, "Accept": "*/*"})
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
                 if not response.geturl().lower().startswith("https://"):
@@ -126,10 +133,12 @@ class InstanceManager:
             raise ValueError(f"订阅获取失败：{exc}") from exc
         if len(raw) > MAX_CONFIG_BYTES:
             raise ValueError("订阅配置超过 10 MB，拒绝导入。")
+        if not raw.strip():
+            raise ValueError("订阅服务器返回了空内容。它可能按 User-Agent 选择订阅格式；请尝试 Clash Verge 或服务商推荐的客户端标识。")
         return raw
 
     def _write_config(self, instance: Instance, raw: bytes) -> None:
-        config = self._patched_config(self._read_config(raw), instance.proxy_port, instance.controller_port)
+        config = self._patched_config(self._read_config(raw), instance.proxy_port, instance.controller_port, instance.dns_port)
         directory = self.instances_dir / instance.id
         directory.mkdir(parents=True, exist_ok=True)
         destination = directory / "config.yaml"
@@ -140,7 +149,8 @@ class InstanceManager:
         temp.write_text(text, encoding="utf-8")
         temp.replace(destination)
 
-    def create(self, name: str, source_type: str, source: str, proxy_port: int, controller_port: int) -> Instance:
+    def create(self, name: str, source_type: str, source: str, proxy_port: int, controller_port: int,
+               user_agent: str = DEFAULT_USER_AGENT) -> Instance:
         name = name.strip()
         source = source.strip()
         if not name:
@@ -148,11 +158,11 @@ class InstanceManager:
         if not 1 <= proxy_port <= 65535 or not 1 <= controller_port <= 65535 or proxy_port == controller_port:
             raise ValueError("代理端口和控制端口必须是不同的有效端口。")
         instances = self.list_instances()
-        ports = {p for item in instances for p in (item.proxy_port, item.controller_port)}
+        ports = {p for item in instances for p in (item.proxy_port, item.controller_port, item.dns_port) if p}
         if proxy_port in ports or controller_port in ports:
             raise ValueError("端口已分配给其他实例，请选择不同端口。")
         if source_type == "url":
-            raw = self._fetch_url(source)
+            raw = self._fetch_url(source, user_agent)
         elif source_type == "file":
             path = Path(source)
             if not path.is_file():
@@ -162,7 +172,9 @@ class InstanceManager:
             raw = path.read_bytes()
         else:
             raise ValueError("未知的配置来源。")
-        instance = Instance(uuid.uuid4().hex, name, source_type, source, proxy_port, controller_port)
+        dns_port = self._allocate_dns_port(ports | {proxy_port, controller_port})
+        instance = Instance(uuid.uuid4().hex, name, source_type, source, proxy_port, controller_port,
+                            user_agent.strip() or DEFAULT_USER_AGENT, dns_port)
         self._write_config(instance, raw)
         instances.append(instance)
         self._save(instances)
@@ -171,7 +183,7 @@ class InstanceManager:
     def update(self, instance_id: str) -> None:
         instance = self.get(instance_id)
         if instance.source_type == "url":
-            raw = self._fetch_url(instance.source)
+            raw = self._fetch_url(instance.source, instance.user_agent)
         else:
             path = Path(instance.source)
             if not path.is_file():
@@ -179,7 +191,13 @@ class InstanceManager:
             if path.stat().st_size > MAX_CONFIG_BYTES:
                 raise ValueError("配置超过 10 MB，拒绝更新。")
             raw = path.read_bytes()
+        source_config = self._read_config(raw)
+        dns = source_config.get("dns", {})
+        if isinstance(dns, dict) and dns.get("listen") and not instance.dns_port:
+            reserved = {p for item in self.list_instances() for p in (item.proxy_port, item.controller_port, item.dns_port) if p}
+            instance.dns_port = self._allocate_dns_port(reserved)
         self._write_config(instance, raw)
+        self._save([instance if item.id == instance_id else item for item in self.list_instances()])
 
     def get(self, instance_id: str) -> Instance:
         for instance in self.list_instances():
@@ -199,12 +217,19 @@ class InstanceManager:
 
     @staticmethod
     def _port_available(port: int) -> bool:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-            try:
-                sock.bind(("127.0.0.1", port))
-                return True
-            except OSError:
-                return False
+        for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+            with socket.socket(socket.AF_INET, kind) as sock:
+                try:
+                    sock.bind(("127.0.0.1", port))
+                except OSError:
+                    return False
+        return True
+
+    def _allocate_dns_port(self, reserved: set[int]) -> int:
+        for port in range(15353, 15554):
+            if port not in reserved and self._port_available(port):
+                return port
+        raise ValueError("找不到可用的 DNS 监听端口（15353–15553）。")
 
     def start(self, instance_id: str, core_path: Path) -> None:
         if self.is_running(instance_id):
@@ -227,7 +252,15 @@ class InstanceManager:
         if result.returncode:
             detail = result.stdout.strip()[-1600:] or "Mihomo 未提供错误详情。"
             raise ValueError(f"Mihomo 配置校验失败：\n{detail}")
-        for port, label in ((instance.proxy_port, "代理"), (instance.controller_port, "控制")):
+        try:
+            active_config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError as exc:
+            raise ValueError(f"实例配置无法读取：{exc}") from exc
+        ports_to_check = [(instance.proxy_port, "代理"), (instance.controller_port, "控制")]
+        dns = active_config.get("dns", {}) if isinstance(active_config, dict) else {}
+        if isinstance(dns, dict) and dns.get("listen"):
+            ports_to_check.append((instance.dns_port, "DNS"))
+        for port, label in ports_to_check:
             if not self._port_available(port):
                 raise ValueError(f"{label}端口 {port} 已被占用。请修改端口或关闭占用该端口的程序。")
         log = (directory / "mihomo.log").open("ab")
