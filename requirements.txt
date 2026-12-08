@@ -1,2 +1,6 @@
 PyYAML==6.0.2
+pywebview>=5.1,<6
+customtkinter>=5.2.2,<6
+pystray>=0.19,<1
+Pillow>=10,<12
 PyInstaller>=6.0,<7

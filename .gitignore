@@ -2,5 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 build/
+build-stage/
 dist/
+data/
 *.spec
