@@ -42,9 +42,29 @@ jobs:
         shell: pwsh
         run: .\build.ps1
 
+      - name: 下载并验证官方兼容版核心
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "from pathlib import Path; from instance_manager import InstanceManager; m=InstanceManager(Path('dist/MihomoInstanceManager/data')); m.install_latest_core(proxy='')"
+          if ($LASTEXITCODE -ne 0) { throw 'Core download failed.' }
+          $Core = 'dist\MihomoInstanceManager\data\core\mihomo.exe'
+          $Version = & $Core -v
+          if ($LASTEXITCODE -ne 0) { throw 'Core verification failed.' }
+          $Version | Set-Content 'dist\MihomoInstanceManager\data\core\VERSION.txt' -Encoding utf8
+          $License = gh api repos/MetaCubeX/mihomo/license --jq .content
+          if ($LASTEXITCODE -ne 0) { throw 'Core license download failed.' }
+          [IO.File]::WriteAllBytes(
+            (Join-Path $PWD 'dist\MihomoInstanceManager\data\core\LICENSE'),
+            [Convert]::FromBase64String(($License -join '')))
+          'Official core source and releases: https://github.com/MetaCubeX/mihomo' | Set-Content 'dist\MihomoInstanceManager\data\core\SOURCE.txt' -Encoding utf8
+
       - name: 压缩发行包
         shell: pwsh
-        run: Compress-Archive -Path 'dist\MihomoInstanceManager\*' -DestinationPath "MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip"
+        run: |
+          Compress-Archive -Path 'dist\MihomoInstanceManager\*' -DestinationPath "MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip"
+          python -c "import zipfile; z=zipfile.ZipFile('MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip'); names={n.replace(chr(92), '/') for n in z.namelist()}; assert 'data/core/mihomo.exe' in names, 'Release ZIP is missing the core'; assert 'data/core/LICENSE' in names, 'Release ZIP is missing the core license'; print('Core and license included in release ZIP')"
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
@@ -62,5 +82,5 @@ jobs:
           gh release create "${{ github.ref_name }}" `
             "MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip" `
             --title "MihomoInstanceManager ${{ github.ref_name }}" `
-            --notes "Windows amd64 目录版：解压后运行 MihomoInstanceManager.exe，需保留 _internal 文件夹。首启后在「全局设置」下载核心，或自行放入 data\core\mihomo.exe。" `
+            --notes "Windows amd64 绿色目录版，已附带官方 Mihomo compatible 核心及许可证。解压后运行 MihomoInstanceManager.exe，请保留 _internal 和 data 文件夹。核心位于 data\core\mihomo.exe，可在全局设置更新或更换。" `
             --generate-notes

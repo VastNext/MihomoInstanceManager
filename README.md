@@ -43,6 +43,10 @@ pythonw app.pyw
 
 生成目录：`dist\MihomoInstanceManager\`，其中 `MihomoInstanceManager.exe` 与 `_internal\` 必须一起保留，不能单独复制 EXE；运行后自动创建同级 `data\`。目录版不会像旧单文件版那样每次启动都向系统临时目录解包。构建使用 `assets\app.ico` 作为程序图标，并打包托盘图标。管理器不把 Mihomo 核心嵌入 EXE；发行时可将单独的官方兼容版核心放入 `data\core\mihomo.exe`，整个文件夹一起复制即可离线使用。重新构建管理器会保留已有 `data\`，不会覆盖核心或订阅。
 
+## 自动发布
+
+推送 `v*` 标签会触发 GitHub Actions：测试、构建 Windows 目录版、下载并运行验证官方 compatible 核心，再发布 Release ZIP。CI 默认包含 `data/core/mihomo.exe`、核心版本、许可证和官方源码地址，不包含任何本机订阅或用户配置。下载或验证核心失败时不会发布缺少核心的发行包。
+
 ## 系统托盘与关闭行为
 
 应用启动后会常驻系统托盘，托盘菜单提供「显示窗口」和「退出」两项。
