@@ -26,6 +26,7 @@ This is an independent implementation, not an official Clash Verge Rev release o
 - **Runtime information** including connection counts, accumulated traffic, active connections, read-only rules and per-instance logs. Close individual connections or all connections.
 - **Local and LAN access**: proxy ports are loopback-only by default, with an optional per-instance LAN switch. Controller APIs remain bound to `127.0.0.1`.
 - **System tray** with configurable close-to-exit or close-to-tray behavior.
+- **Single-instance operation** within a Windows session. Launching the app again restores the existing window, including when it is hidden in the system tray, rather than starting another manager.
 - **Portable folder distribution**: cores, configurations, logs, settings and WebView user data stay in `data/` next to the executable. No Python installation is needed for packaged releases.
 - **Core management**: CI releases include the official Mihomo compatible build. Update or replace it, open its folder and configure a local download proxy from global settings.
 

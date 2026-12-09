@@ -24,6 +24,7 @@ import webview
 from instance_manager import Instance, InstanceManager
 from mihomo_api import MihomoApi
 from tray_runtime import TrayRuntime
+from single_instance import SingleInstance
 
 RESERVED_PORTS = {7890, 9090}
 DELAY_URL = "http://www.gstatic.com/generate_204"
@@ -203,7 +204,11 @@ def read_clipboard_text() -> str:
     kernel32.GlobalUnlock.argtypes = (wintypes.HGLOBAL,)
     kernel32.GlobalUnlock.restype = wintypes.BOOL
 
-    if not user32.OpenClipboard(None):
+    for attempt in range(10):
+        if user32.OpenClipboard(None):
+            break
+        time.sleep(0.03)
+    else:
         raise ValueError("剪贴板暂不可用，请稍后重试。")
     try:
         handle = user32.GetClipboardData(CF_UNICODETEXT)
@@ -670,6 +675,20 @@ class Bridge:
 
 
 def main() -> None:
+    guard = SingleInstance()
+    if not guard.is_primary:
+        try:
+            guard.activate()
+        finally:
+            guard.close()
+        return
+    try:
+        _run_window(guard)
+    finally:
+        guard.close()
+
+
+def _run_window(guard: SingleInstance) -> None:
     manager = InstanceManager()
     bridge = Bridge(manager)
     window = webview.create_window(
@@ -684,7 +703,8 @@ def main() -> None:
     window.events.closing += tray.on_closing
     try:
         tray.start()
-        webview.start(private_mode=False, storage_path=str(manager.data_dir / "webview"))
+        webview.start(lambda: guard.listen(tray.show_window),
+                      private_mode=False, storage_path=str(manager.data_dir / "webview"))
     finally:
         tray.stop()
         manager.stop_all()

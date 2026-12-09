@@ -14,6 +14,7 @@
 #copy-lan{padding:3px 0;font-size:11px;color:var(--accent)}
 .lan-address{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;font-size:11px;overflow-wrap:anywhere}
 .lan-address button{flex-shrink:0;padding:3px 5px;color:var(--accent)}
+.lan-address .copy-lan{font-size:14px;padding:7px 13px;color:var(--ink)}
 @media(max-width:700px){.proxy-address{font-size:16px}}
 </style>
 </head>
@@ -758,7 +759,11 @@ function bind(){
   if($('empty-add'))$('empty-add').onclick=openCreate;
   if($('details'))$('details').onclick=()=>{const x=inst(current);if(x)openErrorDialog(x)};
   if($('copy'))$('copy').onclick=()=>{const x=inst(current);if(x)copy('http://127.0.0.1:'+x.proxy_port)};
-  document.querySelectorAll('.copy-lan').forEach(b=>b.onclick=()=>copy(b.dataset.url));
+  document.querySelectorAll('.copy-lan').forEach(b=>{
+    b.textContent='⧉';
+    b.setAttribute('aria-label','复制局域网 HTTP 代理 URL');
+    b.onclick=()=>copy(b.dataset.url);
+  });
   if($('allow-lan'))$('allow-lan').onchange=e=>{const x=inst(current);if(x)toggleLan(x.id,e.target.checked)};
   if($('update'))$('update').onclick=()=>{const x=inst(current);if(x)updateSubscription(x.id)};
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>changeMode(b.dataset.mode));

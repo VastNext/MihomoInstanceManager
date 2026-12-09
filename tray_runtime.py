@@ -226,6 +226,7 @@ class TrayRuntime:
     def show_window(self) -> None:
         try:
             self._window.show()
+            self._window.restore()
         except Exception:
             pass
 

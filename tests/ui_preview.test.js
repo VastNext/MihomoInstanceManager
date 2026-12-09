@@ -364,6 +364,11 @@ test('连接地址字号缩小、局域网开关逐实例调用桥接并提示�
   assert.match(script, /copy-lan/);
 });
 
+test('局域网复制使用与本机地址一致的图标且保留可访问名称', () => {
+  assert.match(script, /b\.textContent='⧉'/);
+  assert.match(script, /复制局域网 HTTP 代理 URL/);
+});
+
 test('新建实例默认代理端口从 17891 起依次 +1 避开已分配端口', () => {
   const ui = readyUi();
   ui.openCreate();
