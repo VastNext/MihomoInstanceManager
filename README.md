@@ -11,7 +11,7 @@
 <p align="center"><strong>不支持系统代理接管与 TUN 模式 · No system proxy integration or TUN mode</strong></p>
 <p align="center">简体中文 · <a href="README.en.md">English</a> · <a href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">下载最新版 / Download</a></p>
 
-[使用教程](docs/使用教程.md) · [项目介绍](docs/项目介绍.md) · [文档站（计划建设，尚未确认部署）](https://vastnext.github.io/MihomoInstanceManager/)
+[使用教程](docs/使用教程.md) · [项目介绍](docs/项目介绍.md) · [中文文档站](https://vastnext.github.io/MihomoInstanceManager/)
 
 > **管理器自身单实例，不代表 Mihomo 核心单实例。** 同一 Windows 会话只打开一个管理器窗口，窗口内可以同时启动多个核心。项目不接管系统代理、不启用 TUN，也不是 Clash Verge Rev 的替代实现或功能等价版本。
 

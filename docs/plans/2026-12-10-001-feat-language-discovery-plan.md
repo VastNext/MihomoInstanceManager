@@ -1,6 +1,6 @@
 ---
 title: 多实例定位、多语言与公开文档交付
-status: active
+status: completed
 date: 2026-12-10
 ---
 
@@ -31,13 +31,20 @@ date: 2026-12-10
 
 共享目录不并发提交；每项只暂存本任务文件。出现未通过测试、构建或部署必须修复，不把部分完成当成功。保留旧版本回滚路径，用户数据不得进入截图、测试输出或公开站点。
 
-## 阶段证据
+## 交付证据
+
+- 国际化提交 `8d4e97d`，发布 [v0.2.0](https://github.com/VastNext/MihomoInstanceManager/releases/tag/v0.2.0)。Actions `48397214575` 成功，附件 `MihomoInstanceManager-v0.2.0-windows-amd64.zip` 为 45,535,006 字节。
+- 本地最新全量验证：121 项 Python、47 项 Node 测试通过，差异空白检查通过。源码真实 WebView 英文启动、中英文控件切换及持久化通过。
+- 本地目录版构建成功，确认 EXE 包含语言模块、包内 HTML 与源码逐字节一致、已有核心保留。用户的生产管理器正在其他路径运行，未停止它；受单实例事件限制，本轮未对原样发布 EXE 完整 GUI 启动作隔离实测，不将源码窗口测试冒称 EXE 实测。
+- 文档提交 `c7e0ee9`；Pages 构建 `48398299984` 成功，中文、英文及 sitemap 地址 HTTP 200。公开地址：https://vastnext.github.io/MihomoInstanceManager/ 。
+- 项目介绍已发布：https://github.com/VastNext/MihomoInstanceManager/discussions/1 。相关外部 issue 回复见下方引用。
+- 已完成独立文档与业务翻译审查，修复源路径迁移说明、英文站入口、中文标题及发行文件名问题。
 
 - 文档站已通过中文桌面、英文 390px 窄屏浏览器截图检查，未见横向溢出；静态站与流水线检查共 10 项通过。
 - 独立文档审查发现本地 YAML 源路径迁移说明不足，已补充 README、教程和站点；英文文档入口已指向 `/en/`。
 - CI 已增加 Python 显式失败门禁，运行全部 Node 测试；发行附件名对分支和标签的特殊字符做安全替换。
 - 仓库 About 和五个相关 Topics 已更新，Discussions 已启用，项目介绍尚未发布。
-- 国际化仍在实现中，尚无本轮完整测试、构建或新版本发布通过证据。
+- 不承诺搜索引擎已经收录或 AI 推荐；未取得站长平台授权会话，本轮只交付可访问站点、语言元信息与 sitemap。
 
 ## 已取得的外部依据
 

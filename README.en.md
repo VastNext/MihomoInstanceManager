@@ -11,7 +11,7 @@
 <p align="center"><strong>No system proxy integration or TUN mode · 不支持系统代理接管与 TUN 模式</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · English · <a href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">Download</a></p>
 
-[Usage tutorial (Chinese)](docs/使用教程.md) · [Project introduction (Chinese)](docs/项目介绍.md) · [Documentation site (planned; deployment not yet confirmed)](https://vastnext.github.io/MihomoInstanceManager/en/)
+[Usage tutorial (Chinese)](docs/使用教程.md) · [Project introduction (Chinese)](docs/项目介绍.md) · [English documentation](https://vastnext.github.io/MihomoInstanceManager/en/)
 
 > **One manager instance does not mean one Mihomo core instance.** A Windows session runs one manager window, which can run multiple cores concurrently. The project does not manage system proxy settings or enable TUN, and is not a feature-equivalent replacement for Clash Verge Rev.
 
