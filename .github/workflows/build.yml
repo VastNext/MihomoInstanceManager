@@ -36,7 +36,9 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest discover -q
-          node --test tests/ui_preview.test.js
+          if ($LASTEXITCODE -ne 0) { throw 'Python tests failed.' }
+          node --test
+          if ($LASTEXITCODE -ne 0) { throw 'Node tests failed.' }
 
       - name: 打包目录版 EXE
         shell: pwsh
@@ -62,15 +64,22 @@ jobs:
 
       - name: 压缩发行包
         shell: pwsh
+        env:
+          RELEASE_REF: ${{ github.ref_name }}
         run: |
-          Compress-Archive -Path 'dist\MihomoInstanceManager\*' -DestinationPath "MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip"
-          python -c "import zipfile; z=zipfile.ZipFile('MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip'); names={n.replace(chr(92), '/') for n in z.namelist()}; assert 'data/core/mihomo.exe' in names, 'Release ZIP is missing the core'; assert 'data/core/LICENSE' in names, 'Release ZIP is missing the core license'; print('Core and license included in release ZIP')"
+          $SafeRef = $env:RELEASE_REF -replace '[^a-zA-Z0-9._-]', '-'
+          $PackageName = "MihomoInstanceManager-$SafeRef-windows-amd64.zip"
+          "PACKAGE_NAME=$PackageName" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Compress-Archive -Path 'dist\MihomoInstanceManager\*' -DestinationPath $PackageName
+          $env:PACKAGE_NAME = $PackageName
+          python -c "import os,zipfile; z=zipfile.ZipFile(os.environ['PACKAGE_NAME']); names={n.replace(chr(92), '/') for n in z.namelist()}; assert 'data/core/mihomo.exe' in names, 'Release ZIP is missing the core'; assert 'data/core/LICENSE' in names, 'Release ZIP is missing the core license'; print('Core and license included in release ZIP')"
+          if ($LASTEXITCODE -ne 0) { throw 'Release ZIP verification failed.' }
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
-          name: MihomoInstanceManager-${{ github.ref_name }}-windows-amd64
-          path: MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip
+          name: ${{ env.PACKAGE_NAME }}
+          path: ${{ env.PACKAGE_NAME }}
           if-no-files-found: error
 
       - name: 发布 Release（仅 tag 触发）
@@ -78,9 +87,10 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_REF: ${{ github.ref_name }}
         run: |
-          gh release create "${{ github.ref_name }}" `
-            "MihomoInstanceManager-${{ github.ref_name }}-windows-amd64.zip" `
-            --title "MihomoInstanceManager ${{ github.ref_name }}" `
+          gh release create "$env:RELEASE_REF" `
+            "$env:PACKAGE_NAME" `
+            --title "Mihomo Multi-Instance Manager $env:RELEASE_REF" `
             --notes "Windows amd64 绿色目录版，已附带官方 Mihomo compatible 核心及许可证。解压后运行 MihomoInstanceManager.exe，请保留 _internal 和 data 文件夹。核心位于 data\core\mihomo.exe，可在全局设置更新或更换。" `
             --generate-notes

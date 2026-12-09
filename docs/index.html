@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mihomo多实例管理器 | Windows 独立订阅与应用代理</title>
+  <meta name="description" content="Mihomo多实例管理器是 Windows amd64 图形化代理客户端，支持多个独立核心、订阅与端口。了解下载、快速开始、各应用独立代理、功能边界和隐私；不接管系统代理，不支持 TUN。">
+  <link rel="canonical" href="https://vastnext.github.io/MihomoInstanceManager/">
+  <link rel="alternate" hreflang="zh-CN" href="https://vastnext.github.io/MihomoInstanceManager/">
+  <link rel="alternate" hreflang="en" href="https://vastnext.github.io/MihomoInstanceManager/en/">
+  <link rel="alternate" hreflang="x-default" href="https://vastnext.github.io/MihomoInstanceManager/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mihomo多实例管理器">
+  <meta property="og:description" content="多个独立核心、订阅与端口。让支持代理的应用各用各的连接。">
+  <meta property="og:url" content="https://vastnext.github.io/MihomoInstanceManager/">
+  <meta property="og:locale" content="zh_CN">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="masthead">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">M<span>×</span></span><span>Mihomo<span class="brand-sub">多实例管理器 / 文档</span></span></a>
+    <nav class="header-links" aria-label="站点导航"><a href="https://github.com/VastNext/MihomoInstanceManager">GitHub</a><span class="language"><a href="./" lang="zh-CN" aria-current="page">中文</a><span aria-hidden="true">/</span><a href="en/" hreflang="en" lang="en">English</a></span></nav>
+  </header>
+  <div class="layout" id="top">
+    <aside class="sidebar"><nav aria-label="本页目录"><p class="nav-label">使用文档</p><a href="#download">下载</a><a href="#features">功能</a><a href="#boundaries">功能边界</a><a href="#quick-start">快速开始</a><a href="#scenarios">各应用独立代理</a><a href="#faq">常见问题</a><a href="#privacy">隐私与本机数据</a></nav><p class="sidebar-note">Windows amd64<br>HTTP / SOCKS5<br>不接管系统代理</p></aside>
+    <main id="main">
+      <div class="hero">
+        <p class="eyebrow">独立核心 · 独立订阅 · 独立端口</p>
+        <h1>Mihomo多实例管理器</h1>
+        <p class="lead">多个代理实例，一个管理窗口。让支持代理的应用，连接各自选择的实例。</p>
+        <p class="hero-note">Mihomo Multi-Instance Manager 是面向 Windows 的图形化代理客户端。每个实例拥有独立配置目录和 Mihomo 核心进程，管理器自身保持单实例运行。</p>
+        <a class="button" href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">下载 Windows 版 <span aria-hidden="true">↗</span></a>
+        <p class="caption">Windows amd64 · ZIP 目录版 · 无需安装 Python</p>
+      </div>
+      <section id="download" aria-labelledby="download-title">
+        <div class="section-heading"><span class="section-number">01</span><h2 id="download-title">下载与运行环境</h2></div>
+        <p>前往 <a href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">GitHub Releases</a>，下载 Windows amd64 ZIP，解压到有写入权限的目录。请保留整个程序目录，不要单独复制 <code>MihomoInstanceManager.exe</code>。</p>
+        <dl class="facts"><div><dt>发行平台</dt><dd>Windows amd64；当前不提供 macOS / Linux 发行包。</dd></div><div><dt>运行依赖</dt><dd>需要可用的 WebView2 Runtime；目录版包含程序依赖，无需安装 Python。</dd></div><div><dt>代理核心</dt><dd>CI 发行包默认附带官方 Mihomo compatible 核心，位于 <code>data/core/mihomo.exe</code>，可独立更新或更换。</dd></div></dl>
+        <p class="notice">v0.2.0 已支持语言设置 <code>auto / zh-CN / en</code>：默认跟随 Windows 系统语言，可在全局设置切换简体中文或英文。界面即时更新，原生窗口标题及托盘等启动时文案需重启更新。用户节点名与核心原始日志保留原文。</p>
+      </section>
+      <section id="features" aria-labelledby="features-title">
+        <div class="section-heading"><span class="section-number">02</span><h2 id="features-title">为多个实例集中管理</h2></div>
+        <div class="feature-list"><article><h3>实例与订阅</h3><p>并行运行多个 Mihomo 核心进程，每个实例使用自己的订阅、配置、代理端口和控制端口。支持 HTTPS Mihomo / Clash YAML 订阅、本地 YAML 和 YAML 节点列表。</p></article><article><h3>节点与策略</h3><p>查看策略组、选择节点、测试延迟，切换规则、全局与直连模式。运行中更新配置时先校验再热加载，失败时尝试恢复原配置与节点选择。</p></article><article><h3>运行与维护</h3><p>查看连接、累计流量、只读规则与日志，关闭连接；管理核心、下载代理和托盘关闭行为。代理端口默认仅供本机访问，可按实例开启局域网访问。</p></article></div>
+      </section>
+      <section id="boundaries" aria-labelledby="boundaries-title">
+        <div class="section-heading"><span class="section-number">03</span><h2 id="boundaries-title">先确认它适合你的用法</h2></div>
+        <ul class="boundary-list"><li><strong>不接管 Windows 系统代理。</strong>需要在目标应用中手动配置 HTTP 或 SOCKS5 代理；不会自动为所有应用分流。</li><li><strong>不支持 TUN。</strong>不会创建虚拟网卡或接管整机流量，导入配置时会关闭 TUN。</li><li><strong>多实例不等于多个管理器。</strong>管理器自身在同一 Windows 会话中单实例运行，再次启动会唤起已有窗口。</li><li><strong>端口独立不等于出口独立。</strong>不保证不同实例或节点的实际公网出口 IP 不同，出口取决于服务商、节点及路由规则。</li><li><strong>不是 Clash Verge Rev 的分支。</strong>这是独立实现，交互参考该项目，功能范围并不相同；不会读取或修改它的数据目录。</li></ul>
+      </section>
+      <section id="quick-start" aria-labelledby="quick-start-title">
+        <div class="section-heading"><span class="section-number">04</span><h2 id="quick-start-title">从第一个实例开始</h2></div>
+        <ol class="steps"><li><h3>解压并运行</h3><p>保留 EXE 与 <code>_internal/</code>，运行 <code>MihomoInstanceManager.exe</code>。首次运行会在 EXE 同级创建所需的 <code>data/</code> 目录。</p></li><li><h3>添加订阅</h3><p>新建实例，填写 HTTPS 订阅地址或导入本地 YAML。默认从 <code>17891</code> 起递增分配代理端口，也可手动修改；代理端口和控制端口应互不冲突。</p></li><li><h3>启动并选择节点</h3><p>启动实例，在代理页选择策略组与节点。自动策略组由 Mihomo 决定出口；需要手动切换时使用 <code>select</code> 组。</p></li><li><h3>连接目标应用</h3><p>在应用代理设置中填写主机 <code>127.0.0.1</code>、端口 <code>17891</code>，并按应用要求选择 HTTP 或 SOCKS5。两种协议共用该实例的 mixed port。</p></li></ol>
+        <div class="code-example"><p>应用支持代理 URL 时，可使用以下地址（示例）</p><pre><code>http://127.0.0.1:17891
+socks5://127.0.0.1:17891</code></pre></div>
+      </section>
+      <section id="scenarios" aria-labelledby="scenarios-title">
+        <div class="section-heading"><span class="section-number">05</span><h2 id="scenarios-title">各应用，连接各自的实例</h2></div>
+        <p>例如，让支持独立代理设置的浏览器使用实例 A，让开发工具使用实例 B。先启动两个实例，再分别在应用内填写地址。下面仅为连接示意，不是运行状态或真实用户数据。</p>
+        <div class="routing" role="img" aria-label="浏览器连接端口 17891 的实例 A 和订阅 A；开发工具连接端口 17892 的实例 B 和订阅 B。每个实例有独立核心进程。"><div class="route"><strong>浏览器</strong><span aria-hidden="true">→</span><code>127.0.0.1:17891</code><span aria-hidden="true">→</span><span>实例 A · 订阅 A<br><small>独立核心进程</small></span></div><div class="route"><strong>开发工具</strong><span aria-hidden="true">→</span><code>127.0.0.1:17892</code><span aria-hidden="true">→</span><span>实例 B · 订阅 B<br><small>独立核心进程</small></span></div></div>
+        <p class="caption">端口为示例，请使用管理器显示的实际值。应用必须支持独立代理设置；不支持的应用不会因此自动走代理。DNS 解析方式也取决于应用与配置。</p>
+      </section>
+      <section id="faq" aria-labelledby="faq-title">
+        <div class="section-heading"><span class="section-number">06</span><h2 id="faq-title">常见问题</h2></div>
+        <details><summary>关闭窗口后，实例还在运行吗？</summary><p>选择“退出应用”会停止当前管理器进程启动且仍在跟踪的实例；选择“隐藏到托盘”则保留运行，从托盘菜单退出才会停止。强制结束、崩溃或其他进程遗留的实例不保证能自动清理。</p></details>
+        <details><summary>为什么导入订阅失败？</summary><p>请确认使用 HTTPS Mihomo / Clash YAML 或 YAML 节点列表。暂不支持 Base64 / V2Ray URI 分享链接列表，也不支持额外的 <code>listeners</code>。空内容或格式不符时，请检查服务商返回的格式和 User-Agent。</p></details>
+        <details><summary>端口冲突或应用连不上，先检查什么？</summary><p>确认实例已启动、应用中的端口与实例一致，且没有被其他实例或客户端占用。检查节点、日志与防火墙。HTTP 和 SOCKS5 使用同一个 mixed port，不能填写控制端口。</p></details>
+        <details><summary>局域网里的设备可以使用吗？</summary><p>可以按实例开启局域网访问，并使用运行管理器的电脑的局域网地址。开启前确认网络可信并检查防火墙；开关不会自动修改防火墙，控制 API 始终仅监听 <code>127.0.0.1</code>。</p></details>
+        <details><summary>核心下载失败怎么办？</summary><p>在全局设置检查下载代理，默认地址为 <code>http://127.0.0.1:7890</code>。可指定已运行的本机代理或显式直连；若依赖的代理未启动，下载会失败。手动更换核心前请停止实例。</p></details>
+        <details><summary>怎样移动软件或备份数据？</summary><p>先完全退出管理器，再备份或移动整个程序目录，包含 <code>data/</code> 与 <code>_internal/</code>。外部本地 YAML 源文件应单独备份，其来源路径不会自动迁移；路径改变后请用新路径重新创建实例，否则后续更新仍读取旧路径。不要只复制 EXE，也不要把带有真实订阅和凭据的目录公开分享。</p></details>
+      </section>
+      <section id="privacy" aria-labelledby="privacy-title">
+        <div class="section-heading"><span class="section-number">07</span><h2 id="privacy-title">隐私与本机数据</h2></div>
+        <p>配置、核心、实例日志、设置与 WebView 用户数据保存在 EXE 同级 <code>data/</code>。其中可能包含订阅地址、节点凭据及日志。请妥善保管备份；提交问题前先脱敏，不要上传整个数据目录。</p>
+        <p>使用订阅、下载核心或建立代理连接会联系相应服务商与远端服务，本机保存数据不代表所有网络活动都留在本机。Windows 和 WebView2 运行时也可能产生系统级文件。</p>
+        <p>本文档页面无脚本、统计代码、表单或第三方字体，不读取你的本机配置。访问文档时，托管服务仍会接收正常的网络请求信息；点击 GitHub 链接将前往 GitHub。</p>
+      </section>
+      <footer><span>Mihomo多实例管理器</span><nav aria-label="页脚导航"><a href="#privacy">隐私说明</a><a href="https://github.com/VastNext/MihomoInstanceManager/issues">反馈问题</a><a href="https://github.com/VastNext/MihomoInstanceManager">源码与授权信息</a><a href="#top">回到顶部 ↑</a></nav></footer>
+    </main>
+  </div>
+</body>
+</html>

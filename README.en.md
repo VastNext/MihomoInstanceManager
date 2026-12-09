@@ -1,32 +1,40 @@
-# Mihomo Instance Manager
+# Mihomo Multi-Instance Manager
+
+**Mihomo 多实例管理器**: one Windows management interface for multiple independent Mihomo core processes, each with its own subscription, configuration and proxy port.
 
 <p align="center">
-  <img src="assets/app.png" alt="Mihomo Instance Manager icon" width="96">
+  <img src="assets/app.png" alt="Mihomo Multi-Instance Manager icon" width="96">
 </p>
 
-<p align="center"><strong>A lightweight Mihomo GUI client for Windows with multiple instances, independent subscriptions and proxy ports.</strong></p>
+<p align="center"><strong>Give different applications their own HTTP / SOCKS5 endpoints instead of repeatedly switching a single subscription.</strong></p>
 <p align="center">基于 Mihomo 的轻量 Windows 图形化代理客户端，支持多实例、独立订阅与独立端口。</p>
 <p align="center"><strong>No system proxy integration or TUN mode · 不支持系统代理接管与 TUN 模式</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · English · <a href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">Download</a></p>
 
+[Usage tutorial (Chinese)](docs/使用教程.md) · [Project introduction (Chinese)](docs/项目介绍.md) · [Documentation site (planned; deployment not yet confirmed)](https://vastnext.github.io/MihomoInstanceManager/en/)
+
+> **One manager instance does not mean one Mihomo core instance.** A Windows session runs one manager window, which can run multiple cores concurrently. The project does not manage system proxy settings or enable TUN, and is not a feature-equivalent replacement for Clash Verge Rev.
+
 ## Overview
 
-Mihomo Instance Manager provides familiar proxy-client tools: subscription management, proxy groups, node selection, latency testing, connections and logs. Its interaction design takes inspiration from [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev), with a focus on **running multiple subscriptions at once and giving different applications independent proxy endpoints**.
+Mihomo Multi-Instance Manager provides familiar proxy-client tools: subscription management, proxy groups, node selection, latency testing, connections and logs. Its interaction design takes inspiration from [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev), with a focus on **running multiple subscriptions at once and giving different applications independent proxy endpoints**.
 
 Each instance has its own subscription, configuration directory, proxy port, controller port and Mihomo process. Configure an application to use an instance's HTTP / SOCKS5 port to route its traffic through that instance's selected node.
+
+For example, a development tool can use instance A at `127.0.0.1:17891`, while another proxy-aware application uses instance B at `127.0.0.1:17892`. Each can use a different subscription and be switched or stopped separately. **Different public exit IPs are not guaranteed**: nodes may share an exit, and rules may send requests directly.
 
 This is an independent implementation, not an official Clash Verge Rev release or code fork, and it does not provide all of Clash Verge Rev's features. The application uses Python and WebView2; releases currently target Windows amd64.
 
 ## Features
 
-- **Multiple concurrent instances** with independent configurations, ports and core processes.
+- **Multiple concurrent instances** with separately managed configurations, ports and core processes. They share the host's network and computing resources; they are not security sandboxes.
 - **Subscriptions and configurations** from HTTPS Mihomo / Clash YAML subscriptions, local YAML files or YAML node lists. Running instances support candidate validation and hot reload, with attempted rollback of configuration and node selections on failure.
 - **Proxy strategies** in subscription declaration order, with manual node selection and rule, global and direct modes.
 - **Latency testing** with clickable per-node retests, concurrent group testing, progress and separate success, timeout and error states.
 - **Runtime information** including connection counts, accumulated traffic, active connections, read-only rules and per-instance logs. Close individual connections or all connections.
 - **Local and LAN access**: proxy ports are loopback-only by default, with an optional per-instance LAN switch. Controller APIs remain bound to `127.0.0.1`.
 - **System tray** with configurable close-to-exit or close-to-tray behavior.
-- **Single-instance operation** within a Windows session. Launching the app again restores the existing window, including when it is hidden in the system tray, rather than starting another manager.
+- **One manager window** within a Windows session. Launching the app again restores the existing window, including when it is hidden in the system tray, rather than starting another manager. Multiple Mihomo cores can still run inside it.
 - **Portable folder distribution**: cores, configurations, logs, settings and WebView user data stay in `data/` next to the executable. No Python installation is needed for packaged releases.
 - **Core management**: CI releases include the official Mihomo compatible build. Update or replace it, open its folder and configure a local download proxy from global settings.
 
@@ -43,6 +51,10 @@ This is an independent implementation, not an official Clash Verge Rev release o
 3. Create an instance using a subscription URL or local YAML. New proxy ports are suggested sequentially from `17891` and can be changed.
 4. Start the instance and choose a proxy group and node.
 5. Copy its connection URL, such as `http://127.0.0.1:17891`, into your application's proxy settings. HTTP and SOCKS5 share the same mixed port.
+
+See the [full usage tutorial (Chinese)](docs/使用教程.md) for two-subscription workflows, HTTP / SOCKS5 settings and troubleshooting. Applications must explicitly use their assigned proxies; this project does not automatically route all traffic by process.
+
+The display name is **Mihomo Multi-Instance Manager / Mihomo 多实例管理器**. The repository URL, `MihomoInstanceManager.exe` filename and `data/` directory remain unchanged.
 
 **Keep the entire folder together; do not copy only the EXE:**
 
@@ -69,13 +81,17 @@ A working WebView2 Runtime is required on Windows. Folder-based builds avoid one
 - **Subscription formats**: Base64 / V2Ray URI share-link lists and configurations containing additional `listeners` are not supported. Mihomo controls automatic groups; use a `select` group for manual switching.
 - **Coexistence**: the application does not read or modify Clash Verge Rev's configurations, cores or data directories. Avoid conflicting ports.
 
+### Interface language and release status
+
+Starting with v0.2.0, Settings → 语言 / Language offers Follow Windows language (`auto`, the default), Simplified Chinese (`zh-CN`) and English (`en`). Chinese systems default to Chinese; other system languages default to English. Click Save Language to update the interface immediately; native window titles and startup-time tray text require a restart. User node names, configuration content and raw core logs are not translated.
+
 ### Does closing the window stop instances?
 
 The default exit behavior stops instances **started and still tracked by the current manager process**; there is no need to stop them individually. Closing to the tray keeps instances running. Choose Exit from the tray menu to stop instances and quit. Forced termination, crashes and instances left by another process are not guaranteed to be cleaned up automatically.
 
 ### Data and backups
 
-`data/` may contain subscription URLs, node credentials and logs. Do not publish it or commit it to Git. Move the entire application folder to carry your data. For older versions using `%APPDATA%/MihomoInstanceManager/`, exit the old application first, back up its data, then copy instance and core files into the new `data/` directory. Delete old data only after verification. The portable version does not rely on absolute paths stored in an old `core-path.txt`.
+`data/` may contain subscription URLs, node credentials and logs. Do not publish it or commit it to Git. Move the entire application folder to carry your data. External local YAML sources are not included and their original paths are not relocated: back them up separately and recreate affected instances from the new source paths if updates fail. For older versions using `%APPDATA%/MihomoInstanceManager/`, exit the old application first, back up its data, then copy instance and core files into the new `data/` directory. Delete old data only after verification. The portable version does not rely on absolute paths stored in an old `core-path.txt`.
 
 ## Development and builds
 

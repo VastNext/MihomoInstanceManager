@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mihomo Multi-Instance Manager | Independent Windows app proxies</title>
+  <meta name="description" content="Mihomo Multi-Instance Manager for Windows amd64 runs independent cores, subscriptions and ports. Find downloads, setup, per-app proxy examples, limitations and privacy notes. No Windows system proxy takeover or TUN mode.">
+  <link rel="canonical" href="https://vastnext.github.io/MihomoInstanceManager/en/">
+  <link rel="alternate" hreflang="zh-CN" href="https://vastnext.github.io/MihomoInstanceManager/">
+  <link rel="alternate" hreflang="en" href="https://vastnext.github.io/MihomoInstanceManager/en/">
+  <link rel="alternate" hreflang="x-default" href="https://vastnext.github.io/MihomoInstanceManager/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mihomo Multi-Instance Manager">
+  <meta property="og:description" content="Independent cores, subscriptions and ports. Connect each proxy-aware app to its own instance.">
+  <meta property="og:url" content="https://vastnext.github.io/MihomoInstanceManager/en/">
+  <meta property="og:locale" content="en_US">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">M<span>×</span></span><span>Mihomo<span class="brand-sub">Multi-Instance Manager / Docs</span></span></a>
+    <nav class="header-links" aria-label="Site navigation"><a href="https://github.com/VastNext/MihomoInstanceManager">GitHub</a><span class="language"><a href="../" hreflang="zh-CN" lang="zh-CN">中文</a><span aria-hidden="true">/</span><a href="./" lang="en" aria-current="page">English</a></span></nav>
+  </header>
+  <div class="layout" id="top">
+    <aside class="sidebar"><nav aria-label="On this page"><p class="nav-label">Documentation</p><a href="#download">Download</a><a href="#features">Features</a><a href="#boundaries">Limitations</a><a href="#quick-start">Quick start</a><a href="#scenarios">Per-app proxies</a><a href="#faq">FAQ</a><a href="#privacy">Privacy &amp; local data</a></nav><p class="sidebar-note">Windows amd64<br>HTTP / SOCKS5<br>No system proxy takeover</p></aside>
+    <main id="main">
+      <div class="hero">
+        <p class="eyebrow">Independent cores · Subscriptions · Ports</p>
+        <h1>Mihomo<br>Multi-Instance Manager</h1>
+        <p class="lead">Multiple proxy instances. One manager. Connect each proxy-aware app to the instance you choose.</p>
+        <p class="hero-note">A graphical proxy client for Windows. Each instance has its own configuration directory and Mihomo core process, while the manager itself runs as a single instance.</p>
+        <a class="button" href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">Download for Windows <span aria-hidden="true">↗</span></a>
+        <p class="caption">Windows amd64 · Portable ZIP directory · No Python installation</p>
+      </div>
+      <section id="download" aria-labelledby="download-title">
+        <div class="section-heading"><span class="section-number">01</span><h2 id="download-title">Download &amp; requirements</h2></div>
+        <p>Get the Windows amd64 ZIP from <a href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">GitHub Releases</a> and extract it to a writable directory. Keep the whole application directory together, not just <code>MihomoInstanceManager.exe</code>.</p>
+        <dl class="facts"><div><dt>Platform</dt><dd>Windows amd64. No macOS or Linux release packages are currently provided.</dd></div><div><dt>Runtime</dt><dd>A working WebView2 Runtime is required. The directory package includes application dependencies; no Python installation is needed.</dd></div><div><dt>Proxy core</dt><dd>CI release packages include the official Mihomo compatible core at <code>data/core/mihomo.exe</code> by default. It can be updated or replaced independently.</dd></div></dl>
+        <p class="notice">v0.2.0 includes language settings <code>auto / zh-CN / en</code>. Follow Windows language is the default; choose Simplified Chinese or English in Settings. The interface updates immediately; native window titles and startup-time tray text require a restart. User node names and raw core logs remain unchanged.</p>
+      </section>
+      <section id="features" aria-labelledby="features-title">
+        <div class="section-heading"><span class="section-number">02</span><h2 id="features-title">Manage your instances in one place</h2></div>
+        <div class="feature-list"><article><h3>Instances &amp; subscriptions</h3><p>Run multiple Mihomo core processes in parallel, each with its own subscription, configuration, proxy port and controller port. Import HTTPS Mihomo / Clash YAML subscriptions, local YAML or YAML node lists.</p></article><article><h3>Nodes &amp; policies</h3><p>Browse policy groups, select nodes, test latency and switch between rule, global and direct modes. Configuration updates are validated before hot reload; on failure, the manager attempts to restore the previous configuration and node selection.</p></article><article><h3>Operation &amp; maintenance</h3><p>Inspect connections, cumulative traffic, read-only rules and logs, and close connections. Manage the core, download proxy and tray close behavior. Proxy ports are local-only by default, with optional LAN access per instance.</p></article></div>
+      </section>
+      <section id="boundaries" aria-labelledby="boundaries-title">
+        <div class="section-heading"><span class="section-number">03</span><h2 id="boundaries-title">Check the boundaries first</h2></div>
+        <ul class="boundary-list"><li><strong>No system proxy takeover.</strong> The manager does not take over the Windows system proxy. Configure HTTP or SOCKS5 inside each target app; it does not automatically route every app.</li><li><strong>No TUN mode.</strong> It does not create virtual network adapters or capture all device traffic. TUN is disabled when importing configurations.</li><li><strong>Multiple cores, not multiple managers.</strong> The manager itself is single instance within a Windows session. Launching it again brings the existing window forward.</li><li><strong>Separate ports do not ensure separate exits.</strong> It does not guarantee different public exit IPs for different instances or nodes. Exits depend on the provider, nodes and routing rules.</li><li><strong>Not a Clash Verge Rev fork.</strong> This is an independent implementation with interaction design inspired by that project, not feature parity. It does not read or modify that client's data directory.</li></ul>
+      </section>
+      <section id="quick-start" aria-labelledby="quick-start-title">
+        <div class="section-heading"><span class="section-number">04</span><h2 id="quick-start-title">Start with your first instance</h2></div>
+        <ol class="steps"><li><h3>Extract and run</h3><p>Keep the EXE and <code>_internal/</code> together and run <code>MihomoInstanceManager.exe</code>. The required <code>data/</code> directories are created next to the EXE on first use.</p></li><li><h3>Add a subscription</h3><p>Create an instance with an HTTPS subscription URL or local YAML. Proxy ports are assigned incrementally starting at <code>17891</code> by default and can be changed manually. Avoid conflicts between proxy and controller ports.</p></li><li><h3>Start and select a node</h3><p>Start the instance and choose a policy group and node on the proxy page. Mihomo chooses exits for automatic groups; use a <code>select</code> group for manual switching.</p></li><li><h3>Connect your app</h3><p>Set the app's proxy host to <code>127.0.0.1</code> and port to <code>17891</code>, then select HTTP or SOCKS5 as required by the app. Both protocols share the instance's mixed port.</p></li></ol>
+        <div class="code-example"><p>Example addresses for apps that accept a proxy URL</p><pre><code>http://127.0.0.1:17891
+socks5://127.0.0.1:17891</code></pre></div>
+      </section>
+      <section id="scenarios" aria-labelledby="scenarios-title">
+        <div class="section-heading"><span class="section-number">05</span><h2 id="scenarios-title">Each app, its own instance</h2></div>
+        <p>For example, connect a browser with independent proxy settings to instance A and a development tool to instance B. Start both instances, then enter the corresponding address in each app. This is a connection diagram, not live status or real user data.</p>
+        <div class="routing" role="img" aria-label="Browser connects to instance A and subscription A on port 17891. Development tool connects to instance B and subscription B on port 17892. Each instance has its own core process."><div class="route"><strong>Browser</strong><span aria-hidden="true">→</span><code>127.0.0.1:17891</code><span aria-hidden="true">→</span><span>Instance A · Subscription A<br><small>Independent core process</small></span></div><div class="route"><strong>Dev tool</strong><span aria-hidden="true">→</span><code>127.0.0.1:17892</code><span aria-hidden="true">→</span><span>Instance B · Subscription B<br><small>Independent core process</small></span></div></div>
+        <p class="caption">Ports are examples; use the values shown in your manager. Apps must support independent proxy settings. Unsupported apps are not automatically proxied. DNS resolution also depends on the app and configuration.</p>
+      </section>
+      <section id="faq" aria-labelledby="faq-title">
+        <div class="section-heading"><span class="section-number">06</span><h2 id="faq-title">Frequently asked questions</h2></div>
+        <details><summary>Do instances keep running when I close the window?</summary><p>Choosing Exit stops instances started and still tracked by the current manager process. Choosing Hide to tray keeps them running until you exit from the tray menu. Cleanup is not guaranteed after forced termination, a crash or for instances left by another process.</p></details>
+        <details><summary>Why does subscription import fail?</summary><p>Use an HTTPS Mihomo / Clash YAML subscription or a YAML node list. Base64 / V2Ray URI share lists and configurations with additional <code>listeners</code> are not supported. For empty or invalid responses, check the provider's format and User-Agent requirements.</p></details>
+        <details><summary>What should I check for port conflicts or failed connections?</summary><p>Check that the instance is running, the app uses its actual proxy port and no other instance or client occupies that port. Inspect the node, logs and firewall. HTTP and SOCKS5 share the mixed port; do not enter the controller port.</p></details>
+        <details><summary>Can devices on my LAN use an instance?</summary><p>Enable LAN access for that instance and use the host computer's LAN address. Trust the network and check the firewall first. The switch does not change firewall rules; the controller API always listens only on <code>127.0.0.1</code>.</p></details>
+        <details><summary>What if downloading the core fails?</summary><p>Check the download proxy in global settings, which defaults to <code>http://127.0.0.1:7890</code>. Choose a running local proxy or explicitly select direct access. Downloads fail if the selected proxy is not running. Stop instances before manually replacing the core.</p></details>
+        <details><summary>How do I move the application or back up data?</summary><p>Fully exit the manager first, then back up or move the complete application directory, including <code>data/</code> and <code>_internal/</code>. Back up external local YAML sources separately: their stored source paths are not relocated. Recreate affected instances using the new paths, or later updates will still read the old locations. Do not copy only the EXE or publicly share a directory containing real subscriptions and credentials.</p></details>
+      </section>
+      <section id="privacy" aria-labelledby="privacy-title">
+        <div class="section-heading"><span class="section-number">07</span><h2 id="privacy-title">Privacy &amp; local data</h2></div>
+        <p>Configurations, the core, instance logs, settings and WebView user data are stored in <code>data/</code> next to the EXE. This may include subscription URLs, node credentials and logs. Protect your backups, redact sensitive information before reporting issues and never upload the entire data directory.</p>
+        <p>Fetching subscriptions, downloading the core and making proxy connections contact the relevant providers and remote services. Local storage does not mean all network activity stays on your device. Windows and the WebView2 Runtime may also create system-level files.</p>
+        <p>These documentation pages have no scripts, analytics, forms or third-party fonts and do not read your local configuration. The hosting service still receives normal network request information when you visit. GitHub links take you to GitHub.</p>
+      </section>
+      <footer><span>Mihomo Multi-Instance Manager</span><nav aria-label="Footer navigation"><a href="#privacy">Privacy notes</a><a href="https://github.com/VastNext/MihomoInstanceManager/issues">Report an issue</a><a href="https://github.com/VastNext/MihomoInstanceManager">Source &amp; licenses</a><a href="#top">Back to top ↑</a></nav></footer>
+    </main>
+  </div>
+</body>
+</html>
