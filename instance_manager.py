@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from language_settings import translate as t
+
 import json
 import re
 import secrets
@@ -25,7 +27,7 @@ from portable_config import (DEFAULT_DOWNLOAD_PROXY, PROXY_SETTINGS_FILENAME,
                              save_download_proxy)
 
 
-APP_NAME = "Mihomo 实例管理器"
+APP_NAME = "Mihomo Multi-Instance Manager"
 DEFAULT_CORE_NAME = "mihomo.exe"
 MAX_CONFIG_BYTES = 10 * 1024 * 1024
 DEFAULT_USER_AGENT = "clash-verge/v2.2.3"
@@ -95,7 +97,7 @@ class InstanceManager:
             rows = json.loads(self.catalog_path.read_text(encoding="utf-8"))
             return [Instance(**({"user_agent": DEFAULT_USER_AGENT, "dns_port": 0, "allow_lan": False, **row})) for row in rows]
         except (json.JSONDecodeError, TypeError, KeyError) as exc:
-            raise ValueError(f"实例清单无法读取：{exc}") from exc
+            raise ValueError(t("实例清单无法读取：{exc}", "Could not read the instance catalog: {exc}", exc=exc)) from exc
 
     def _save(self, instances: list[Instance]) -> None:
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -106,25 +108,25 @@ class InstanceManager:
     @staticmethod
     def _read_config(raw: bytes) -> dict[str, Any]:
         if len(raw) > MAX_CONFIG_BYTES:
-            raise ValueError("配置超过 10 MB，拒绝导入。")
+            raise ValueError(t("配置超过 10 MB，拒绝导入。", "Configuration exceeds 10 MB; import refused."))
         try:
             loaded = yaml.safe_load(raw.decode("utf-8-sig"))
         except (UnicodeDecodeError, yaml.YAMLError) as exc:
-            raise ValueError(f"YAML 格式错误：{exc}") from exc
+            raise ValueError(t("YAML 格式错误：{exc}", "Invalid YAML: {exc}", exc=exc)) from exc
 
         # 部分服务商返回的是纯节点列表；包装为最小可运行的 Mihomo 配置。
         if isinstance(loaded, list):
             loaded = {"proxies": loaded}
         if not isinstance(loaded, dict):
-            raise ValueError("文件不是 Mihomo YAML 配置，也不是节点列表。")
+            raise ValueError(t("文件不是 Mihomo YAML 配置，也不是节点列表。", "The file is neither a Mihomo YAML configuration nor a node list."))
         if loaded.get("listeners"):
-            raise ValueError("该 YAML 还定义了额外监听端口；第一版只管理 mixed-port。请先移除 listeners 后再导入。")
+            raise ValueError(t("该 YAML 还定义了额外监听端口；第一版只管理 mixed-port。请先移除 listeners 后再导入。", "This YAML defines extra listeners. Only mixed-port is managed. Remove listeners before importing."))
         proxies = loaded.get("proxies", [])
         providers = loaded.get("proxy-providers", {})
         if not proxies and not providers:
-            raise ValueError("配置中既没有 proxies 节点，也没有 proxy-providers。请使用 Mihomo/Clash 格式订阅。")
+            raise ValueError(t("配置中既没有 proxies 节点，也没有 proxy-providers。请使用 Mihomo/Clash 格式订阅。", "Configuration has neither proxies nor proxy-providers. Use a Mihomo/Clash subscription."))
         if not isinstance(proxies, list):
-            raise ValueError("配置中的 proxies 必须是列表。")
+            raise ValueError(t("配置中的 proxies 必须是列表。", "Configuration proxies must be a list."))
         if not loaded.get("proxy-groups"):
             names = [p.get("name") for p in proxies if isinstance(p, dict) and p.get("name")]
             loaded["proxy-groups"] = [{"name": "节点选择", "type": "select", "use": list(providers), "proxies": names}]
@@ -156,7 +158,7 @@ class InstanceManager:
         dns = config.get("dns")
         if isinstance(dns, dict) and dns.get("listen"):
             if not dns_port:
-                raise ValueError("配置启用了 DNS 入站，但未分配 DNS 端口。请删除实例后重新添加。")
+                raise ValueError(t("配置启用了 DNS 入站，但未分配 DNS 端口。请删除实例后重新添加。", "Configuration enables DNS inbound but has no assigned DNS port. Delete and recreate the instance."))
             dns = dict(dns)
             dns["listen"] = f"127.0.0.1:{dns_port}"
             config["dns"] = dns
@@ -167,7 +169,7 @@ class InstanceManager:
                    proxies: tuple[str | None, ...] = (None, DEFAULT_DOWNLOAD_PROXY)) -> bytes:
         """抓取订阅内容：先直连，失败后自动经本机代理（默认 127.0.0.1:7890）重试。"""
         if not url.lower().startswith("https://"):
-            raise ValueError("订阅地址必须使用 HTTPS。")
+            raise ValueError(t("订阅地址必须使用 HTTPS。", "Subscription URL must use HTTPS."))
         last_error: Exception | None = None
         for proxy in proxies:
             request = urllib.request.Request(url, headers={"User-Agent": user_agent.strip() or DEFAULT_USER_AGENT, "Accept": "*/*"})
@@ -175,17 +177,17 @@ class InstanceManager:
             try:
                 with opener.open(request, timeout=30) as response:
                     if not response.geturl().lower().startswith("https://"):
-                        raise ValueError("订阅重定向到了非 HTTPS 地址，已拒绝下载。")
+                        raise ValueError(t("订阅重定向到了非 HTTPS 地址，已拒绝下载。", "Subscription redirected to a non-HTTPS URL; download refused."))
                     raw = response.read(MAX_CONFIG_BYTES + 1)
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
                 continue
             if len(raw) > MAX_CONFIG_BYTES:
-                raise ValueError("订阅配置超过 10 MB，拒绝导入。")
+                raise ValueError(t("订阅配置超过 10 MB，拒绝导入。", "Subscription exceeds 10 MB; import refused."))
             if not raw.strip():
-                raise ValueError("订阅服务器返回了空内容。它可能按 User-Agent 选择订阅格式；请尝试 Clash Verge 或服务商推荐的客户端标识。")
+                raise ValueError(t("订阅服务器返回了空内容。它可能按 User-Agent 选择订阅格式；请尝试 Clash Verge 或服务商推荐的客户端标识。", "Subscription server returned empty content. It may select the format by User-Agent; try Clash Verge or the client identifier recommended by your provider."))
             return raw
-        raise ValueError(f"订阅获取失败（直连与代理均已尝试）：{last_error}")
+        raise ValueError(t("订阅获取失败（直连与代理均已尝试）：{last_error}", "Subscription fetch failed (direct and proxy attempted): {last_error}", last_error=last_error))
 
     def _write_config(self, instance: Instance, raw: bytes) -> None:
         config = self._patched_config(self._read_config(raw), instance.proxy_port, instance.controller_port, instance.dns_port, instance.allow_lan)
@@ -214,27 +216,27 @@ class InstanceManager:
         name = name.strip()
         source = source.strip()
         if not name:
-            raise ValueError("请填写实例名称。")
+            raise ValueError(t("请填写实例名称。", "Please enter an instance name."))
         if not 1 <= proxy_port <= 65535 or not 1 <= controller_port <= 65535 or proxy_port == controller_port:
-            raise ValueError("代理端口和控制端口必须是不同的有效端口。")
+            raise ValueError(t("代理端口和控制端口必须是不同的有效端口。", "Proxy and controller ports must be valid and different."))
         instances = self.list_instances()
         ports = {p for item in instances for p in (item.proxy_port, item.controller_port, item.dns_port) if p}
         if proxy_port in ports or controller_port in ports:
-            raise ValueError("端口已分配给其他实例，请选择不同端口。")
+            raise ValueError(t("端口已分配给其他实例，请选择不同端口。", "Ports already assigned to another instance. Choose different ports."))
         for port in (proxy_port, controller_port):
             if not self._port_available(port):
-                raise ValueError(f"端口 {port} 已被其他程序占用，请选择其他端口。")
+                raise ValueError(t("端口 {port} 已被其他程序占用，请选择其他端口。", "Port {port} is occupied by another program. Choose another port.", port=port))
         if source_type == "url":
             raw = self._fetch_url(source, user_agent)
         elif source_type == "file":
             path = Path(source)
             if not path.is_file():
-                raise ValueError("找不到所选 YAML 文件。")
+                raise ValueError(t("找不到所选 YAML 文件。", "Selected YAML file not found."))
             if path.stat().st_size > MAX_CONFIG_BYTES:
-                raise ValueError("配置超过 10 MB，拒绝导入。")
+                raise ValueError(t("配置超过 10 MB，拒绝导入。", "Configuration exceeds 10 MB; import refused."))
             raw = path.read_bytes()
         else:
-            raise ValueError("未知的配置来源。")
+            raise ValueError(t("未知的配置来源。", "Unknown configuration source."))
         dns_port = self._allocate_dns_port(ports | {proxy_port, controller_port})
         instance = Instance(uuid.uuid4().hex, name, source_type, source, proxy_port, controller_port,
                             user_agent.strip() or DEFAULT_USER_AGENT, dns_port)
@@ -250,9 +252,9 @@ class InstanceManager:
         else:
             path = Path(instance.source)
             if not path.is_file():
-                raise ValueError("原 YAML 文件不存在。")
+                raise ValueError(t("原 YAML 文件不存在。", "Original YAML file no longer exists."))
             if path.stat().st_size > MAX_CONFIG_BYTES:
-                raise ValueError("配置超过 10 MB，拒绝更新。")
+                raise ValueError(t("配置超过 10 MB，拒绝更新。", "Configuration exceeds 10 MB; update refused."))
             raw = path.read_bytes()
         source_config = self._read_config(raw)
         dns = source_config.get("dns", {})
@@ -275,9 +277,9 @@ class InstanceManager:
         else:
             path = Path(instance.source)
             if not path.is_file():
-                raise ValueError("原 YAML 文件不存在。")
+                raise ValueError(t("原 YAML 文件不存在。", "Original YAML file no longer exists."))
             if path.stat().st_size > MAX_CONFIG_BYTES:
-                raise ValueError("配置超过 10 MB，拒绝更新。")
+                raise ValueError(t("配置超过 10 MB，拒绝更新。", "Configuration exceeds 10 MB; update refused."))
             raw = path.read_bytes()
         source_config = self._read_config(raw)
         dns_port = instance.dns_port
@@ -320,10 +322,10 @@ class InstanceManager:
                 text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except subprocess.TimeoutExpired as exc:
-            raise ValueError("候选配置校验超过 30 秒。") from exc
+            raise ValueError(t("候选配置校验超过 30 秒。", "Candidate configuration validation exceeded 30 seconds.")) from exc
         if result.returncode:
-            detail = result.stdout.strip()[-1600:] or "Mihomo 未提供错误详情。"
-            raise ValueError(f"新订阅配置校验失败：\n{detail}")
+            detail = result.stdout.strip()[-1600:] or t("Mihomo 未提供错误详情。", "Mihomo provided no error details.")
+            raise ValueError(t("新订阅配置校验失败：\n{detail}", "New subscription validation failed:\n{detail}", detail=detail))
 
     def commit_candidate(self, instance: Instance, candidate: Path) -> Path:
         """原子替换 config.yaml 并保存清单（含 DNS 端口变更）；返回旧配置备份路径。
@@ -355,7 +357,7 @@ class InstanceManager:
         for instance in self.list_instances():
             if instance.id == instance_id:
                 return instance
-        raise ValueError("找不到该实例。")
+        raise ValueError(t("找不到该实例。", "Instance not found."))
 
     def delete(self, instance_id: str) -> None:
         self.stop(instance_id)
@@ -381,7 +383,7 @@ class InstanceManager:
         for port in range(15353, 15554):
             if port not in reserved and self._port_available(port):
                 return port
-        raise ValueError("找不到可用的 DNS 监听端口（15353–15553）。")
+        raise ValueError(t("找不到可用的 DNS 监听端口（15353–15553）。", "No available DNS listening port (15353–15553)."))
 
     def _ensure_geodata(self, instance_id: str) -> None:
         """确保实例目录具备 GEOIP/GEOSITE 规则所需的地理数据文件。
@@ -411,11 +413,11 @@ class InstanceManager:
                 while chunk := response.read(1024 * 1024):
                     total += len(chunk)
                     if total > 200_000_000:
-                        raise ValueError(f"{name} 下载超过 200 MB 限制。")
+                        raise ValueError(t("{name} 下载超过 200 MB 限制。", "{name} download exceeds the 200 MB limit.", name=name))
                     out.write(chunk)
             if temp.stat().st_size == 0:
                 temp.unlink(missing_ok=True)
-                raise ValueError(f"{name} 下载为空。")
+                raise ValueError(t("{name} 下载为空。", "{name} download is empty.", name=name))
             temp.replace(target)
 
     def start(self, instance_id: str, core_path: Path) -> None:
@@ -423,11 +425,11 @@ class InstanceManager:
             return
         instance = self.get(instance_id)
         if not core_path.is_file():
-            raise ValueError("找不到 Mihomo 核心文件。请先下载核心，或选择已有的 Mihomo 可执行文件。")
+            raise ValueError(t("找不到 Mihomo 核心文件。请先下载核心，或选择已有的 Mihomo 可执行文件。", "Mihomo core not found. Download the core or select an existing Mihomo executable."))
         directory = self.instances_dir / instance.id
         config_path = directory / "config.yaml"
         if not config_path.is_file():
-            raise ValueError("实例配置文件不存在，请重新导入 YAML 或更新订阅。")
+            raise ValueError(t("实例配置文件不存在，请重新导入 YAML 或更新订阅。", "Instance configuration not found. Reimport YAML or update the subscription."))
         config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         rules = config.get("rules", []) if isinstance(config, dict) else []
         if any(isinstance(rule, str) and rule.upper().startswith(("GEOIP,", "GEOSITE,"))
@@ -440,21 +442,21 @@ class InstanceManager:
                 text=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except subprocess.TimeoutExpired as exc:
-            raise ValueError("Mihomo 配置校验超过 30 秒。") from exc
+            raise ValueError(t("Mihomo 配置校验超过 30 秒。", "Mihomo configuration validation exceeded 30 seconds.")) from exc
         if result.returncode:
-            detail = result.stdout.strip()[-1600:] or "Mihomo 未提供错误详情。"
-            raise ValueError(f"Mihomo 配置校验失败：\n{detail}")
+            detail = result.stdout.strip()[-1600:] or t("Mihomo 未提供错误详情。", "Mihomo provided no error details.")
+            raise ValueError(t("Mihomo 配置校验失败：\n{detail}", "Mihomo configuration validation failed:\n{detail}", detail=detail))
         try:
             active_config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         except yaml.YAMLError as exc:
-            raise ValueError(f"实例配置无法读取：{exc}") from exc
-        ports_to_check = [(instance.proxy_port, "代理"), (instance.controller_port, "控制")]
+            raise ValueError(t("实例配置无法读取：{exc}", "Could not read instance configuration: {exc}", exc=exc)) from exc
+        ports_to_check = [(instance.proxy_port, t("代理", "Proxy")), (instance.controller_port, t("控制", "Controller"))]
         dns = active_config.get("dns", {}) if isinstance(active_config, dict) else {}
         if isinstance(dns, dict) and dns.get("listen"):
             ports_to_check.append((instance.dns_port, "DNS"))
         for port, label in ports_to_check:
             if not self._port_available(port):
-                raise ValueError(f"{label}端口 {port} 已被占用。请修改端口或关闭占用该端口的程序。")
+                raise ValueError(t("{label}端口 {port} 已被占用。请修改端口或关闭占用该端口的程序。", "{label} port {port} is occupied. Change the port or close the program using it.", label=label, port=port))
         log = (directory / "mihomo.log").open("ab")
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         try:
@@ -477,7 +479,8 @@ class InstanceManager:
         self._logs.pop(instance_id, None)
         self._processes.pop(instance_id, None)
         detail = (directory / "mihomo.log").read_text(encoding="utf-8", errors="replace")[-1600:]
-        raise ValueError(f"Mihomo 启动后立即退出：\n{detail or '日志为空。'}")
+        raise ValueError(t("Mihomo 启动后立即退出：\n{detail}", "Mihomo exited immediately after startup:\n{detail}",
+                           detail=detail or t("日志为空。", "The log is empty.")))
 
     def stop(self, instance_id: str) -> None:
         process = self._processes.pop(instance_id, None)
@@ -504,17 +507,17 @@ class InstanceManager:
         """将用户选择的核心复制进绿色版数据目录，不保留外部绝对路径。"""
         source = Path(source)
         if not source.is_file() or source.suffix.lower() != ".exe":
-            raise ValueError("请选择有效的 Mihomo EXE 核心文件。")
+            raise ValueError(t("请选择有效的 Mihomo EXE 核心文件。", "Select a valid Mihomo EXE core file."))
         target = self.core_path()
         if source.resolve() == target.resolve():
             return target
         if any(self.is_running(item.id) for item in self.list_instances()):
-            raise ValueError("请先停止当前管理器启动的实例，再更换核心文件。")
+            raise ValueError(t("请先停止当前管理器启动的实例，再更换核心文件。", "Stop instances started by this manager before replacing the core."))
         staged = self.core_dir / "mihomo.import.tmp"
         try:
             shutil.copyfile(source, staged)
             if not staged.stat().st_size:
-                raise ValueError("核心文件为空，未执行替换。")
+                raise ValueError(t("核心文件为空，未执行替换。", "Core file is empty; replacement cancelled."))
             staged.replace(target)
         finally:
             staged.unlink(missing_ok=True)
@@ -542,11 +545,11 @@ class InstanceManager:
             with _open_with_proxy(request, timeout=20, proxy=active_proxy) as response:
                 payload = response.read(1_000_000 + 1)
             if len(payload) > 1_000_000:
-                raise ValueError("GitHub 发布信息超过大小限制。")
+                raise ValueError(t("GitHub 发布信息超过大小限制。", "GitHub release information exceeds the size limit."))
             release = json.loads(payload)
             version = str(release.get("tag_name", "")).lstrip("v")
             if not re.fullmatch(r"[0-9A-Za-z.+_-]+", version):
-                raise ValueError("官方发布版本号格式无效。")
+                raise ValueError(t("官方发布版本号格式无效。", "Invalid official release version format."))
             # 默认 amd64 构建自 v1.18+ 为 GOAMD64=v3（需 AVX2）；compatible 为 v1 全兼容
             asset_name = f"mihomo-windows-amd64-compatible-v{version}.zip"
             asset = next((a for a in release.get("assets", []) if a.get("name") == asset_name), None)
@@ -554,9 +557,9 @@ class InstanceManager:
             asset_url = str(asset.get("browser_download_url", "")) if asset else ""
             parsed = urlparse(asset_url)
             if not asset or parsed.scheme != "https" or parsed.hostname != "github.com" or not parsed.path.startswith("/MetaCubeX/mihomo/releases/download/"):
-                raise ValueError(f"官方发布中未找到预期资产 {asset_name}。")
+                raise ValueError(t("官方发布中未找到预期资产 {asset_name}。", "Expected asset {asset_name} not found in the official release.", asset_name=asset_name))
             if int(asset.get("size", 0)) > 150_000_000:
-                raise ValueError("核心压缩包超过 150 MB 限制。")
+                raise ValueError(t("核心压缩包超过 150 MB 限制。", "Core archive exceeds the 150 MB limit."))
             self.core_dir.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=self.core_dir) as temp:
                 archive = Path(temp) / "download.zip"
@@ -564,24 +567,24 @@ class InstanceManager:
                 with _open_with_proxy(req, timeout=60, proxy=active_proxy) as response, archive.open("wb") as out:
                     final_url = urlparse(response.geturl())
                     if final_url.scheme != "https" or final_url.hostname not in {"github.com", "release-assets.githubusercontent.com"} or (final_url.hostname == "github.com" and not final_url.path.startswith("/MetaCubeX/mihomo/releases/download/")):
-                        raise ValueError("下载重定向离开了 GitHub 官方 Releases 资产域，已拒绝下载。")
+                        raise ValueError(t("下载重定向离开了 GitHub 官方 Releases 资产域，已拒绝下载。", "Download redirected outside official GitHub Releases asset domains; refused."))
                     total = 0
                     while chunk := response.read(1024 * 1024):
                         total += len(chunk)
-                        if total > 150_000_000: raise ValueError("核心下载超过 150 MB 限制。")
+                        if total > 150_000_000: raise ValueError(t("核心下载超过 150 MB 限制。", "Core download exceeds the 150 MB limit."))
                         out.write(chunk)
                         if progress: progress(total, int(asset.get("size", 0)))
                 expected_size = int(asset.get("size", 0) or 0)
                 if expected_size and total != expected_size:
-                    raise ValueError("下载文件大小与 GitHub 发布资产信息不一致。")
+                    raise ValueError(t("下载文件大小与 GitHub 发布资产信息不一致。", "Download size does not match the GitHub release asset information."))
                 with zipfile.ZipFile(archive) as zf:
                     entries = zf.infolist()
                     expected = "mihomo-windows-amd64-compatible.exe"
                     if len(entries) != 1 or entries[0].is_dir() or entries[0].filename != expected or entries[0].file_size <= 0 or entries[0].file_size > 250_000_000:
-                        raise ValueError("压缩包内容不符合预期，已拒绝安装。")
+                        raise ValueError(t("压缩包内容不符合预期，已拒绝安装。", "Unexpected archive contents; installation refused."))
                     extracted = Path(temp) / expected
                     with zf.open(entries[0]) as src, extracted.open("wb") as dst: shutil.copyfileobj(src, dst)
-                if not extracted.is_file() or extracted.stat().st_size == 0: raise ValueError("解压后的核心文件为空。")
+                if not extracted.is_file() or extracted.stat().st_size == 0: raise ValueError(t("解压后的核心文件为空。", "Extracted core file is empty."))
                 target = self.core_dir / DEFAULT_CORE_NAME
                 staged = Path(temp) / (DEFAULT_CORE_NAME + ".new")
                 shutil.copyfile(extracted, staged)
@@ -602,7 +605,7 @@ class InstanceManager:
                 return target
         except Exception as exc:
             if isinstance(exc, ValueError): raise
-            raise ValueError(f"下载或安装 Mihomo 失败：{exc}") from exc
+            raise ValueError(t("下载或安装 Mihomo 失败：{exc}", "Mihomo download or installation failed: {exc}", exc=exc)) from exc
 
     def save_core_path(self, path: Path) -> None:
         self.core_path_file.write_text(str(path), encoding="utf-8")
@@ -612,4 +615,4 @@ class InstanceManager:
         if sys.platform == "win32":
             subprocess.Popen(["explorer.exe", str(folder)])
         else:
-            raise ValueError("打开实例文件夹只支持 Windows。")
+            raise ValueError(t("打开实例文件夹只支持 Windows。", "Opening instance folders is only supported on Windows."))

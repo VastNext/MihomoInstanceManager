@@ -17,6 +17,14 @@ const HOOK = `
   testDelay, retestNode, testNodeDelay, renderNodes,
   loadCloseBehavior, saveCloseBehavior,
   loadAppSettings, saveDownloadProxy, openCreate,
+  t, EN, applyLanguage, saveLanguage, init, render, settingsView, mainView, otherView,
+  submitCreate, renderCore, confirmBox, deleteInstance, saveSettings, installCore,
+  summaryMetric, portError, updateSummaryDom, openErrorDialog, loadLog, call,
+  setLanguage: v => { uiLanguage = v; },
+  setPage: v => { page = v; },
+  setRules: v => { rules = v; },
+  getLanguage: () => uiLanguage,
+  setDyn: v => { dyn = v; },
   getEl: id => $(id),
   setInstances: v => { instances = v; },
   setCurrent: v => { current = v; },
@@ -50,6 +58,7 @@ function makeElement(id) {
     showModal() {},
     reset() {},
     setAttribute() {},
+    getAttribute(name) { return this[name]; },
   };
   return el;
 }
@@ -57,11 +66,15 @@ function makeElement(id) {
 function loadUi() {
   const elements = new Map();
   const document = {
+    documentElement: { lang: '' },
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, makeElement(id));
       return elements.get(id);
     },
-    querySelectorAll: () => [],
+    querySelectorAll(selector) {
+      return [...elements.values()].filter(el => selector === '[data-i18n]' ? el.dataset.i18n :
+        selector.startsWith('[data-i18n-') && el[selector.slice(1, -1)]);
+    },
     querySelector: () => null,
     addEventListener() {},
   };
@@ -101,6 +114,166 @@ const proxyData = {
 };
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
+
+test('国际化不遍历或替换用户 DOM 文本', () => {
+  assert.doesNotMatch(script, /createTreeWalker|MutationObserver/);
+  assert.match(html, /data-i18n/);
+});
+
+test('页面标题随语言切换', () => {
+  assert.match(script, /document\.title=uiLanguage==='en'\?'Mihomo Multi-Instance Manager':'Mihomo 多实例管理器'/);
+});
+
+test('全部显式界面词条都有英文翻译和一致的参数', () => {
+  const ui = loadUi();
+  const keys = [...script.matchAll(/\bt\((['"])([^'"\n]+)\1/g)].map(m => m[2]);
+  keys.push(...[...html.split('<script>')[0].matchAll(/data-i18n(?:-[\w-]+)?="([^"]+)"/g)].map(m => m[1]));
+  for (const key of new Set(keys)) {
+    assert.ok(Object.hasOwn(ui.EN, key), `缺少英文词条：${key}`);
+    const params = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();
+    assert.deepEqual(params(ui.EN[key]), params(key), `参数不一致：${key}`);
+  }
+});
+
+test('仅翻译标记元素，双向切换静态文本和属性，不改用户输入', () => {
+  const ui = loadUi();
+  const label = ui.getEl('marked'); label.dataset.i18n = '实例名称';
+  const input = ui.getEl('new-name'); input.value = '启动失败';
+  input['data-i18n-placeholder'] = '例如：开发工具';
+  input.setAttribute = (name, value) => { input[name] = value; };
+  const user = ui.getEl('user-node'); user.textContent = '启动失败';
+  ui.setLanguage('en'); ui.applyLanguage();
+  assert.equal(label.textContent, 'Instance name');
+  assert.equal(input.placeholder, 'For example: Development tools');
+  assert.equal(input.value, '启动失败');
+  assert.equal(user.textContent, '启动失败');
+  ui.setLanguage('zh-CN'); ui.applyLanguage();
+  assert.equal(label.textContent, '实例名称');
+  assert.equal(input.placeholder, '例如：开发工具');
+});
+
+test('启动先加载英文再渲染，保存语言切回中文并明确重启要求', async () => {
+  const ui = loadUi();
+  const calls = [];
+  let language = 'en';
+  ui.setCall(async (name, value) => {
+    calls.push(name);
+    if (name === 'get_app_settings') return { language, resolved_language: language };
+    if (name === 'set_language') { language = value; return value; }
+    if (name === 'list_instances') return [];
+    if (name === 'core_info') return { installed: false };
+    return 'exit';
+  });
+  await ui.init();
+  assert.equal(calls[0], 'get_app_settings');
+  assert.equal(ui.getLanguage(), 'en');
+  assert.match(ui.getEl('main').innerHTML, /No instances yet/);
+  ui.setPage('settings');
+  ui.getEl('language-choice').value = 'zh-CN';
+  await ui.saveLanguage();
+  assert.equal(ui.getLanguage(), 'zh-CN');
+  assert.match(ui.getEl('main').innerHTML, /界面语言/);
+  assert.match(ui.getEl('language-status').textContent, /重启/);
+});
+
+test('英文各页面所有分支不漏中文，原始规则与日志数据保留', async () => {
+  const ui = readyUi(); ui.setLanguage('en');
+  const clean = { ...instance, name: 'Development', source_label: 'Subscription' };
+  ui.setInstances([clean]);
+  for (const running of [true, false]) {
+    for (const name of ['代理', '连接', '规则', '日志', '设置']) {
+      ui.setTab(name);
+      const markup = ui.mainView({ ...clean, running, allow_lan: true, lan_ipv4: ['192.168.1.2'] });
+      assert.doesNotMatch(markup.replace(/data-(?:tab|mode)="[^"]*"/g, ''), /[\u3400-\u9fff]/, name);
+    }
+  }
+  ui.setTab('规则'); ui.setRules([{ type: 'DOMAIN', payload: '用户规则', proxy: '启动失败' }]);
+  assert.match(ui.otherView(clean), /用户规则/);
+  ui.setTab('日志');
+  ui.setCall(async () => '启动失败 用户核心日志 <raw>');
+  await ui.loadLog();
+  assert.equal(ui.getEl('log-box').textContent, '启动失败 用户核心日志 <raw>');
+  ui.setCall(async () => { throw new Error('<raw>'); });
+  await ui.loadLog();
+  assert.equal(ui.getEl('log-box').textContent, 'Could not read logs: <raw>');
+});
+
+test('英文动态界面完整翻译且用户节点名称和参数安全转义', () => {
+  const ui = readyUi();
+  ui.setLanguage('en');
+  const dangerous = '启动失败 <img src=x onerror="bad()"> & \' 节点';
+  ui.setInstances([{ ...instance, name: dangerous }]);
+  ui.setProxyData({ mode: 'rule', groups: [{ name: '规则', type: 'Selector', now: dangerous, all: [dangerous] }] });
+  ui.setGroup('规则');
+  const markup = ui.mainView({ ...instance, name: dangerous });
+  assert.match(markup, /Instance Settings/);
+  assert.match(markup, /Stop Instance/);
+  assert.doesNotMatch(markup, />实例设置<|>代理策略<|搜索节点/);
+  ui.renderNodes();
+  const nodes = ui.getEl('nodes').innerHTML;
+  assert.match(nodes, /启动失败 &lt;img/);
+  assert.doesNotMatch(nodes, /<img|onerror="bad/);
+  assert.match(nodes, /Retest latency/);
+  ui.setLanguage('zh-CN');
+  assert.match(ui.mainView(instance), /实例设置/);
+});
+
+test('英文状态、错误、确认参数和设置页面使用显式翻译', async () => {
+  const ui = readyUi();
+  ui.setLanguage('en');
+  assert.equal(ui.latencyInfo({ status: 'queued' }).text, 'Queued…');
+  assert.equal(ui.portError(7890, 19093), 'This port is reserved for an existing proxy. Choose another port.');
+  assert.match(ui.settingsView(), /Follow Windows system language/);
+  ui.openErrorDialog({ ...instance, name: '用户名字' });
+  assert.match(ui.getEl('err-notice').textContent, /用户名字.*failed to start/);
+  ui.setCall(async () => { throw new Error('disk unavailable'); });
+  await ui.loadCloseBehavior();
+  assert.equal(ui.getEl('close-behavior-status').textContent, 'Could not load: disk unavailable');
+});
+
+test('英文删除确认保留用户名称，取消不调用后端', async () => {
+  const ui = readyUi(); ui.setLanguage('en');
+  const name = '启动失败 <script> & {name}';
+  ui.setInstances([{ ...instance, name }]);
+  let calls = 0; ui.setCall(async () => { calls++; });
+  const done = ui.deleteInstance(instance.id);
+  assert.equal(ui.getEl('confirm-title').textContent, 'Delete Instance');
+  assert.equal(ui.getEl('confirm-text').textContent, `Delete “${name}” and its local configuration and logs? This cannot be undone.`);
+  ui.getEl('confirm-cancel').onclick(); await done;
+  assert.equal(calls, 0);
+});
+
+test('英文测速进度、汇总和失败提示不漏译', async () => {
+  const ui = readyUi(); ui.setLanguage('en');
+  ui.setCall(async () => ({ status: 'timeout' }));
+  await ui.testDelay();
+  assert.match(ui.getEl('toast').textContent, /Latency test complete: success 0 · timeout 5 · failed 0/);
+  assert.equal(ui.normalizeDelayResult(null).error, 'Unrecognized latency result');
+  ui.setCall(async () => { throw new Error('原始诊断'); });
+  await ui.installCore();
+  assert.equal(ui.getEl('toast').textContent, 'Core download failed: 原始诊断');
+});
+
+test('英文表单错误和语言保存失败保持选择一致', async () => {
+  const ui = readyUi(); ui.setLanguage('en');
+  ui.getEl('new-name').value = 'name';
+  ui.getEl('source-type').value = 'url';
+  ui.getEl('new-url').value = 'invalid';
+  ui.getEl('new-port').value = 17891; ui.getEl('new-control').value = 19094;
+  await ui.submitCreate({ preventDefault() {} });
+  assert.equal(ui.getEl('form-error').textContent, 'Enter an HTTP or HTTPS subscription URL.');
+  assert.equal(ui.portError(0, 19093), 'Ports must be integers from 1 to 65535.');
+  ui.getEl('language-choice').value = 'zh-CN';
+  ui.setCall(async () => { throw new Error('permission denied'); });
+  await ui.saveLanguage();
+  assert.equal(ui.getLanguage(), 'en');
+  assert.equal(ui.getEl('language-status').textContent, 'Could not save language setting: permission denied');
+});
+
+test('表单使用应用自己的本地化校验，不依赖浏览器系统语言', () => {
+  assert.match(html, /id="create-form" novalidate/);
+  assert.match(script, /id="settings" novalidate/);
+});
 
 function readyUi() {
   const ui = loadUi();
@@ -338,7 +511,7 @@ test('代理页删除右侧检查栏，策略组与节点区占满宽度', () =>
 });
 
 test('更新订阅按钮位于标题操作区、停止实例按钮左侧', () => {
-  const editAt = script.indexOf('id="edit">实例设置');
+  const editAt = script.indexOf('id="edit">');
   const updateAt = script.indexOf('<button id="update"');
   const powerAt = script.indexOf('id="power"');
   assert.ok(editAt > -1, '存在实例设置按钮');
@@ -461,5 +634,5 @@ test('设置页提供核心管理：路径展示、打开文件夹、下载更�
   assert.match(script, /if\(\$\('core-install'\)\)\$\('core-install'\)\.onclick=installCore/);
   assert.match(script, /if\(\$\('core-pick'\)\)\$\('core-pick'\)\.onclick=pickCore/);
   assert.match(script, /打开核心文件所在文件夹/);
-  assert.match(script, /coreInfo\.path\|\|'尚未安装，路径未知'/);
+  assert.match(script, /coreInfo\.path\|\|t\('尚未安装，路径未知'\)/);
 });

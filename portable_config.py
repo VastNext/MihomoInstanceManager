@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+from language_settings import translate as t
+
 import json
 import sys
 import tempfile
@@ -64,18 +66,20 @@ def ensure_writable_dir(path: Path) -> Path:
         target.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         raise DataDirectoryError(
-            f"无法创建数据目录：{target}。请将程序放到有写入权限的位置，"
-            f"或以管理员身份运行。（{exc}）"
+            t("无法创建数据目录：{target}。请将程序放到有写入权限的位置，或以管理员身份运行。（{exc}）",
+              "Could not create data directory: {target}. Move the application to a writable location or run as administrator. ({exc})",
+              target=target, exc=exc)
         ) from exc
     if not target.is_dir():
-        raise DataDirectoryError(f"数据目录路径不是文件夹：{target}")
+        raise DataDirectoryError(t("数据目录路径不是文件夹：{target}", "Data directory path is not a folder: {target}", target=target))
     try:
         with tempfile.NamedTemporaryFile(dir=target, prefix=".write-check-", delete=True):
             pass
     except OSError as exc:
         raise DataDirectoryError(
-            f"数据目录不可写：{target}。请检查文件夹权限，"
-            f"或将程序移动到可写目录后重试。（{exc}）"
+            t("数据目录不可写：{target}。请检查文件夹权限，或将程序移动到可写目录后重试。（{exc}）",
+              "Data directory is not writable: {target}. Check folder permissions or move the application to a writable location. ({exc})",
+              target=target, exc=exc)
         ) from exc
     return target
 
@@ -96,22 +100,22 @@ def normalize_proxy_url(value: str | None) -> str | None:
     try:
         parts = urlsplit(candidate)
     except ValueError as exc:
-        raise ValueError(f"下载代理地址格式无效：{text}") from exc
+        raise ValueError(t("下载代理地址格式无效：{text}", "Invalid download proxy URL: {text}", text=text)) from exc
     if parts.scheme.lower() != "http":
-        raise ValueError("下载代理只支持 HTTP 代理（http://）。")
+        raise ValueError(t("下载代理只支持 HTTP 代理（http://）。", "Download proxy only supports HTTP (http://)."))
     host = (parts.hostname or "").lower()
     if host not in _LOCAL_PROXY_HOSTS:
-        raise ValueError("下载代理必须是本机地址（localhost 或 127.0.0.1）。")
+        raise ValueError(t("下载代理必须是本机地址（localhost 或 127.0.0.1）。", "Download proxy must be local (localhost or 127.0.0.1)."))
     if parts.path not in ("", "/") or parts.query or parts.fragment or parts.username or parts.password:
-        raise ValueError("下载代理地址只能包含主机和端口，例如 127.0.0.1:17890。")
+        raise ValueError(t("下载代理地址只能包含主机和端口，例如 127.0.0.1:17890。", "Download proxy URL must contain only a host and port, for example 127.0.0.1:17890."))
     try:
         port = parts.port
     except ValueError as exc:
-        raise ValueError(f"下载代理端口无效：{text}") from exc
+        raise ValueError(t("下载代理端口无效：{text}", "Invalid download proxy port: {text}", text=text)) from exc
     if port is None:
-        raise ValueError("下载代理必须包含端口，例如 127.0.0.1:17890。")
+        raise ValueError(t("下载代理必须包含端口，例如 127.0.0.1:17890。", "Download proxy must include a port, for example 127.0.0.1:17890."))
     if not 1 <= port <= 65535:
-        raise ValueError("下载代理端口必须是 1–65535。")
+        raise ValueError(t("下载代理端口必须是 1–65535。", "Download proxy port must be from 1 to 65535."))
     return f"http://{host}:{port}"
 
 

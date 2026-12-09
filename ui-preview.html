@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mihomo 实例管理器</title>
+<title>Mihomo Multi-Instance Manager</title>
 <style>
 :root{--bg:#fbfbfa;--panel:#fff;--side:#f3f4f2;--ink:#252b29;--muted:#727b76;--line:#e3e7e3;--accent:#237459;--soft:#e9f3ed;--red:#b54437;--shadow:0 16px 60px #172b2518}*{box-sizing:border-box}html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);padding:7px 13px;transition:background .16s,border-color .16s}button:hover{background:var(--side);border-color:#b8c8be}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:white;border-color:var(--accent)}.primary:hover{background:#195d45}.ghost{border-color:transparent;background:transparent}.muted,small{color:var(--muted)}small{font-size:12px}.mono{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}.flex{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.pill{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:2px 7px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;background:#9aa09c;border-radius:50%;margin-right:7px}.dot.on{background:#29815c}.dot.error{background:var(--red)}.app{display:grid;grid-template-columns:244px minmax(0,1fr);height:100vh;height:100dvh;min-height:0}.sidebar{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:26px 16px;gap:24px;min-height:0;overflow:hidden}.brand{padding:0 10px;display:flex;align-items:center;gap:11px;font-size:17px;font-weight:650;letter-spacing:-.4px}.logo{background:var(--ink);color:#fff;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;font-size:22px}.side-main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}.side-entry{flex:0 0 auto;border-top:1px solid var(--line);padding:12px 8px 0}.side-entry button{width:100%;text-align:left;border-style:dashed;background:transparent}.side-entry button.active{border-style:solid;background:var(--soft);color:var(--accent);font-weight:600}.side-label{font-size:11px;letter-spacing:1.5px;color:var(--muted);padding:0 12px;margin-bottom:12px}.instance{display:block;text-align:left;width:100%;padding:12px;border:1px solid transparent;background:transparent;margin-bottom:7px}.instance.active{background:white;border-color:var(--line);box-shadow:0 2px 4px #00000003}.instance .flex{gap:0}.instance small{display:block;margin:4px 0 0 14px}.add{width:100%;margin-top:7px;border-style:dashed;background:transparent}.side-bottom{margin-top:auto;padding:12px 10px 0}.side-bottom p{font-size:12px;line-height:1.8}.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}.danger{color:var(--red);border-color:#e8cfc9}.danger:hover{background:#fff5ee;border-color:#d9a89e}.shell{min-width:0;min-height:0;display:flex;flex-direction:column}.topbar{height:65px;flex:0 0 auto;border-bottom:1px solid var(--line);padding:0 34px;display:flex;align-items:center;justify-content:space-between;background:var(--panel)}.crumb{font-size:12px;color:var(--muted)}.demo{background:#f1eee4;color:#776741;border:1px solid #e7dfc9;padding:3px 9px;border-radius:5px;font-size:11px}.content{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;padding:32px 36px 22px}h1{font-size:27px;letter-spacing:-1px;line-height:1.3;margin:0 0 8px}h2{font-size:15px;margin:0;font-weight:600}h3{font-size:14px;margin:0}p{margin:6px 0}.title{margin-bottom:26px}.title .muted{font-size:12px}.status{color:var(--accent);font-size:12px}.status.error{color:var(--red)}.summary{display:grid;grid-template-columns:1.25fr 1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 0;margin-bottom:24px}.metric{padding:0 24px;border-right:1px solid var(--line)}.metric:last-child{border:0}.metric label{display:block;font-size:11px;color:var(--muted);margin-bottom:8px}.value{font-size:23px;letter-spacing:-.7px;font-weight:550}.value span{font-size:11px;color:var(--muted);letter-spacing:0;font-weight:400}.tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:24px}.tab{border:none;background:none;border-radius:0;padding:8px 0 13px;color:var(--muted);position:relative}.tab.active{color:var(--ink);font-weight:600}.tab.active:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--accent)}.toolbar{margin-bottom:20px}.segmented{display:flex;background:var(--side);border:1px solid var(--line);padding:3px;border-radius:7px}.segmented button{border:0;background:none;padding:3px 13px;font-size:12px}.segmented button.active{background:var(--panel);box-shadow:0 1px 4px #00000012}.groups{display:flex;gap:8px;margin:17px 0}.group{font-size:12px}.group.active{color:var(--accent);background:var(--soft);border-color:#bcd7c8}.node-tools{margin-bottom:12px}input,select{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 11px;border-radius:6px;min-width:0}.search{width:210px;font-size:12px}.node-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.node{display:flex;align-items:center;gap:4px;padding:8px 10px;min-height:79px;position:relative}.node-pick{flex:1 1 auto;min-width:0;display:flex;text-align:left;align-items:center;gap:11px;padding:7px 3px;border:1px solid transparent;background:transparent;border-radius:7px}.node-pick:hover{background:transparent;border-color:transparent}.node-pick:disabled{opacity:1;cursor:default}.node.selected{border-color:var(--accent);background:#f4faf6;box-shadow:inset 0 0 0 1px var(--accent)}.region{width:33px;height:33px;display:grid;place-items:center;background:var(--side);border:1px solid var(--line);border-radius:50%;font:11px Consolas,monospace;flex-shrink:0}.node-name{font-size:12px;font-weight:600}.node small{font-size:10px}.latency{margin-left:auto;font:12px Consolas,monospace;color:var(--accent);white-space:nowrap;border:1px solid transparent;background:transparent;padding:4px 8px;border-radius:6px}.latency:hover{background:var(--soft);border-color:#c5decf}.latency:disabled{opacity:.55;cursor:not-allowed}.latency.testing{opacity:1;cursor:default}.latency.bad{color:#9b6b24}.selected .region{background:var(--soft);border-color:#c5decf;color:var(--accent)}.check{color:var(--accent);font-size:11px;margin-left:5px}.helper{margin-top:14px;font-size:11px;color:var(--muted)}.proxy-cols{display:grid;grid-template-columns:228px minmax(0,1fr);border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden;min-height:380px}.group-list{border-right:1px solid var(--line);overflow-y:auto;max-height:600px;padding:8px}.group-item{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;padding:10px 11px;margin-bottom:4px}.group-item:hover{background:var(--side);border-color:#b8c8be}.group-item.active{background:var(--soft);border-color:#bcd7c8;color:var(--accent)}.group-item .gname{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.group-item .gnow{display:block;font-size:10px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.group-item.active .gnow{color:var(--accent)}.nodes-col{padding:16px 18px;min-width:0}.section{padding-bottom:23px;margin-bottom:21px;border-bottom:1px solid var(--line)}.section:last-child{border:0}.section h3{margin-bottom:13px}.kv{display:flex;justify-content:space-between;margin:9px 0;font-size:12px;gap:10px}.kv>span:first-child{color:var(--muted)}.address{font-size:12px;background:var(--side);padding:11px;border-radius:6px;margin:10px 0}.progress{height:4px;background:var(--line);border-radius:4px;margin:10px 0}.progress i{display:block;width:24%;height:100%;background:var(--accent);border-radius:4px}.foot{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);border-top:1px solid var(--line);padding:17px 0 0;margin-top:29px}.notice{background:#fff5ee;border:1px solid #edc7b3;color:#914c30;padding:13px 17px;border-radius:7px;margin-bottom:20px;font-size:12px}.notice button{float:right;font-size:11px;padding:2px 9px}.empty{padding:50px 20px;text-align:center;border:1px dashed var(--line);border-radius:9px;grid-column:1/-1}.empty p{color:var(--muted);font-size:12px;margin-bottom:16px}.table{width:100%;border-collapse:collapse;font-size:12px}.table th{text-align:left;color:var(--muted);font-weight:400;background:var(--side)}.table td,.table th{padding:14px 12px;border-bottom:1px solid var(--line)}.log{background:#202824;color:#c9d9d0;padding:23px;border-radius:8px;font:12px/2.3 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.field{display:flex;flex-direction:column;gap:7px;font-size:12px}.wide{grid-column:1/-1}.form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:24px}dialog{border:1px solid var(--line);border-radius:13px;padding:28px;width:510px;max-width:calc(100vw - 32px);box-shadow:var(--shadow);color:var(--ink)}dialog::backdrop{background:#17282060;backdrop-filter:blur(3px)}dialog h2{font-size:20px}dialog .intro{font-size:12px;color:var(--muted);margin:8px 0 24px}.error-text{font-size:12px;color:var(--red);margin-top:10px}.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);padding:11px 20px;background:#25372d;color:white;box-shadow:var(--shadow);border-radius:8px;font-size:12px;z-index:10}.fade{animation:enter .2s ease}@keyframes enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}@media(min-width:1500px){.content{padding-top:48px}}@media(max-width:1100px){.proxy-cols{grid-template-columns:1fr}.group-list{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);max-height:none;padding:8px}.group-item{min-width:132px;margin:0 4px 0 0}.content{padding:24px}.app{grid-template-columns:215px 1fr}.summary .metric{padding:0 15px}.value{font-size:20px}}@media(max-width:700px){html,body{height:auto}body{overflow-y:auto}.app{display:block;height:auto;min-height:100vh}.sidebar{overflow:visible;padding:15px;gap:15px;border-bottom:1px solid var(--line)}.side-main{overflow:visible}.brand{padding:0}.side-bottom,.side-label{display:none}#instances{display:flex;gap:5px;overflow:auto}.instance{min-width:155px;margin:0}.add{margin:0}.topbar{padding:0 20px;height:48px}.content{padding:20px}.title{align-items:flex-start;gap:20px}.title>.flex{flex-wrap:wrap;justify-content:flex-end}.summary{grid-template-columns:1fr;gap:15px}.metric{border-right:0}.node-grid{grid-template-columns:1fr}.toolbar{align-items:flex-start}.tabs{gap:23px}.node-tools{flex-wrap:wrap}.foot{gap:10px}.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.settings-grid{grid-template-columns:1fr}.side-entry button.active{background:var(--panel)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -20,17 +20,71 @@
 </head>
 <body>
 <div class="app">
-<aside class="sidebar"><div class="brand"><span class="logo">≋</span> Mihomo <span class="pill">多实例</span></div><div class="side-main"><div class="side-label">工作空间 / 实例</div><nav id="instances" aria-label="实例列表"></nav><button class="add" id="add">＋ 新建实例</button></div><div class="side-bottom"><div class="flex"><span class="dot on"></span><small id="count"></small></div><p>一个实例，一个独立出口。<br>让应用使用各自的代理端口。</p><small>系统代理与 TUN 均不接管</small></div><div class="side-entry"><button id="nav-settings" aria-label="打开全局设置">⚙ 全局设置</button></div></aside>
-<div class="shell"><header class="topbar"><div class="crumb">工作空间 <span style="padding:0 12px">/</span> <span id="breadcrumb">—</span></div><span class="demo">本地管理 · 不改变系统网络设置</span></header><main class="content" id="main"></main></div>
+<aside class="sidebar"><div class="brand"><span class="logo">≋</span> Mihomo <span class="pill"><span data-i18n="多实例">多实例</span></span></div><div class="side-main"><div class="side-label"><span data-i18n="工作空间 / 实例">工作空间 / 实例</span></div><nav id="instances" aria-label="实例列表" data-i18n-aria-label="实例列表"></nav><button class="add" id="add"><span data-i18n="＋ 新建实例">＋ 新建实例</span></button></div><div class="side-bottom"><div class="flex"><span class="dot on"></span><small id="count"></small></div><p><span data-i18n="一个实例，一个独立出口。">一个实例，一个独立出口。</span><br><span data-i18n="让应用使用各自的代理端口。">让应用使用各自的代理端口。</span></p><small><span data-i18n="系统代理与 TUN 均不接管">系统代理与 TUN 均不接管</span></small></div><div class="side-entry"><button id="nav-settings" aria-label="打开全局设置" data-i18n-aria-label="打开全局设置"><span data-i18n="⚙ 全局设置">⚙ 全局设置</span></button></div></aside>
+<div class="shell"><header class="topbar"><div class="crumb"><span data-i18n="工作空间">工作空间</span><span style="padding:0 12px">/</span> <span id="breadcrumb">—</span></div><span class="demo"><span data-i18n="本地管理 · 不改变系统网络设置">本地管理 · 不改变系统网络设置</span></span></header><main class="content" id="main"></main></div>
 </div>
-<dialog id="create"><form id="create-form"><div class="flex between"><h2>新建独立实例</h2><button type="button" class="ghost" id="close" aria-label="关闭">✕</button></div><p class="intro">独立订阅、独立端口、独立进程。不会影响其他实例。</p><div class="form-grid"><label class="field wide">实例名称<input id="new-name" required maxlength="30" placeholder="例如：开发工具"></label><label class="field wide">配置来源<select id="source-type"><option value="url">订阅链接</option><option value="file">本地 YAML 文件</option></select></label><label class="field wide" id="url-field">订阅地址<input id="new-url" type="url" placeholder="https://example.com/subscribe"><small>订阅需返回 Mihomo/Clash YAML；配置仅保存在本机用户目录。</small></label><label class="field wide" id="file-field" hidden style="display:none">本地配置<div class="flex" style="gap:8px"><input id="new-file-display" readonly placeholder="尚未选择文件" style="flex:1;min-width:0"><button type="button" id="browse-file">浏览…</button></div><small>选择本机 YAML 配置文件；保存前不会读取文件内容之外的数据。</small></label><label class="field">代理端口<input id="new-port" type="number" required min="1024" max="65535" value="17891"><small>默认从 17891 起依次 +1 避开已分配端口；若端口被其他程序占用，创建时会明确报错。</small></label><label class="field">控制端口<input id="new-control" type="number" required min="1024" max="65535" value="19093"><small>同样自动去重，创建后显示在实例页脚。</small></label></div><p class="error-text" id="form-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel">取消</button><button class="primary">创建实例</button></div></form></dialog>
-<dialog id="error-dialog"><h2>实例未能启动</h2><p class="intro">该实例未能启动，其他运行中的实例不受影响。</p><div class="notice" id="err-notice">启动失败</div><div class="log" id="err-log">—</div><p class="intro" style="margin-top:16px">保留完整错误上下文，不再只显示“配置失败”。</p><div class="form-actions"><button id="err-close">知道了</button><button class="primary" id="err-goto-log">查看实例日志</button></div></dialog>
-<dialog id="confirm"><h2 id="confirm-title">确认</h2><p class="intro" id="confirm-text"></p><div class="form-actions"><button id="confirm-cancel">取消</button><button class="primary" id="confirm-ok">确定</button></div></dialog>
+<dialog id="create"><form id="create-form" novalidate><div class="flex between"><h2><span data-i18n="新建独立实例">新建独立实例</span></h2><button type="button" class="ghost" id="close" aria-label="关闭" data-i18n-aria-label="关闭">✕</button></div><p class="intro"><span data-i18n="独立订阅、独立端口、独立进程。不会影响其他实例。">独立订阅、独立端口、独立进程。不会影响其他实例。</span></p><div class="form-grid"><label class="field wide"><span data-i18n="实例名称">实例名称</span><input id="new-name" required maxlength="30" placeholder="例如：开发工具" data-i18n-placeholder="例如：开发工具"></label><label class="field wide"><span data-i18n="配置来源">配置来源</span><select id="source-type"><option value="url" data-i18n="订阅链接">订阅链接</option><option value="file" data-i18n="本地 YAML 文件">本地 YAML 文件</option></select></label><label class="field wide" id="url-field"><span data-i18n="订阅地址">订阅地址</span><input id="new-url" type="url" placeholder="https://example.com/subscribe"><small><span data-i18n="订阅需返回 Mihomo/Clash YAML；配置仅保存在本机用户目录。">订阅需返回 Mihomo/Clash YAML；配置仅保存在本机用户目录。</span></small></label><label class="field wide" id="file-field" hidden style="display:none"><span data-i18n="本地配置">本地配置</span><div class="flex" style="gap:8px"><input id="new-file-display" readonly placeholder="尚未选择文件" data-i18n-placeholder="尚未选择文件" style="flex:1;min-width:0"><button type="button" id="browse-file"><span data-i18n="浏览…">浏览…</span></button></div><small><span data-i18n="选择本机 YAML 配置文件；保存前不会读取文件内容之外的数据。">选择本机 YAML 配置文件；保存前不会读取文件内容之外的数据。</span></small></label><label class="field"><span data-i18n="代理端口">代理端口</span><input id="new-port" type="number" required min="1024" max="65535" value="17891"><small><span data-i18n="默认从 17891 起依次 +1 避开已分配端口；若端口被其他程序占用，创建时会明确报错。">默认从 17891 起依次 +1 避开已分配端口；若端口被其他程序占用，创建时会明确报错。</span></small></label><label class="field"><span data-i18n="控制端口">控制端口</span><input id="new-control" type="number" required min="1024" max="65535" value="19093"><small><span data-i18n="同样自动去重，创建后显示在实例页脚。">同样自动去重，创建后显示在实例页脚。</span></small></label></div><p class="error-text" id="form-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel"><span data-i18n="取消">取消</span></button><button class="primary"><span data-i18n="创建实例">创建实例</span></button></div></form></dialog>
+<dialog id="error-dialog"><h2><span data-i18n="实例未能启动">实例未能启动</span></h2><p class="intro"><span data-i18n="该实例未能启动，其他运行中的实例不受影响。">该实例未能启动，其他运行中的实例不受影响。</span></p><div class="notice" id="err-notice"><span data-i18n="启动失败">启动失败</span></div><div class="log" id="err-log">—</div><p class="intro" style="margin-top:16px"><span data-i18n="保留完整错误上下文，不再只显示“配置失败”。">保留完整错误上下文，不再只显示“配置失败”。</span></p><div class="form-actions"><button id="err-close"><span data-i18n="知道了">知道了</span></button><button class="primary" id="err-goto-log"><span data-i18n="查看实例日志">查看实例日志</span></button></div></dialog>
+<dialog id="confirm"><h2 id="confirm-title"><span data-i18n="确认">确认</span></h2><p class="intro" id="confirm-text"></p><div class="form-actions"><button id="confirm-cancel"><span data-i18n="取消">取消</span></button><button class="primary" id="confirm-ok"><span data-i18n="确定">确定</span></button></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 // ============ 桥接辅助：全部真实数据来自 pywebview js_api ============
 const $=id=>document.getElementById(id);
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uiLanguage='zh-CN', languagePreference='auto';
+const EN={
+'全局设置':'Settings','作用于整个应用与所有实例，与单个实例无关。':'Applies to the application and all instances.','Mihomo 核心':'Mihomo Core','核心文件':'Core file','下载 / 更新核心':'Download / Update Core','更换核心…':'Choose Core…','打开核心文件所在文件夹':'Open Core Folder','核心下载代理':'Core Download Proxy','保存代理设置':'Save Proxy Settings','关闭窗口时':'When Closing the Window','窗口关闭行为':'Close behavior','退出应用并停止所有实例':'Exit and stop all instances','隐藏到托盘并保持实例运行':'Hide to tray and keep instances running','决定点击窗口 ✕ 后应用的去向。':'Choose what happens when you click ✕.','语言 / Language':'语言 / Language','跟随 Windows 系统语言':'Follow Windows language','简体中文':'简体中文','English':'English','保存语言设置':'Save Language','语言已保存。部分原生菜单和对话框将在重启后更新。':'Language saved. Some native menus and dialogs update after restart.','语言设置保存失败':'Could not save language setting','工作空间 / 实例':'Workspace / Instances','＋ 新建实例':'+ New Instance','一个实例，一个独立出口。':'One instance, one independent egress.','让应用使用各自的代理端口。':'Give each app its own proxy port.','系统代理与 TUN 均不接管':'System proxy and TUN are untouched','本地管理 · 不改变系统网络设置':'Local management · system network settings are unchanged','新建独立实例':'Create Instance','实例名称':'Instance name','配置来源':'Configuration source','订阅链接':'Subscription URL','本地 YAML 文件':'Local YAML file','订阅地址':'Subscription URL','浏览…':'Browse…','取消':'Cancel','创建实例':'Create Instance','确认':'Confirm','确定':'OK','知道了':'Got it','查看实例日志':'View instance log','代理':'Proxies','规则':'Rules','日志':'Logs','连接':'Connections','设置':'Settings','当前流量 ↓ / ↑':'Traffic ↓ / ↑','活跃连接 / 本次已用':'Active connections / this run','按延迟排序':'Sort by latency','测试延迟':'Test latency','测试中…':'Testing…','核心运行中':'Core running','核心未运行':'Core stopped','保存':'Save','停止':'Stop','启动':'Start','删除':'Delete','启动失败':'Startup failed','实例未能启动':'Instance failed to start','退出':'Exit','显示窗口':'Show window'
+};
+// 仅显式调用的应用文案可以翻译；参数以纯文本返回，放入 HTML 时由调用者转义。
+function t(key,params={}){
+ const template=uiLanguage==='en'?(EN[key]||key):key;
+ return template.replace(/\{(\w+)\}/g,(match,name)=>Object.hasOwn(params,name)?String(params[name]):match);
+}
+function applyLanguage(){
+ if(document.documentElement)document.documentElement.lang=uiLanguage;
+ document.title=uiLanguage==='en'?'Mihomo Multi-Instance Manager':'Mihomo 多实例管理器';
+ document.querySelectorAll('[data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n)});
+ for(const attr of ['placeholder','aria-label','title']){
+  document.querySelectorAll(`[data-i18n-${attr}]`).forEach(el=>el.setAttribute(attr,t(el.getAttribute(`data-i18n-${attr}`))));
+ }
+}
+Object.assign(EN,{
+ '端口必须是 1–65535 的整数。':'Ports must be integers from 1 to 65535.',
+ '多实例':'Multi-Instance','工作空间':'Workspace','⚙ 全局设置':'⚙ Settings','实例列表':'Instances','打开全局设置':'Open settings','关闭':'Close',
+ '独立订阅、独立端口、独立进程。不会影响其他实例。':'Independent subscriptions, ports and processes. Other instances are unaffected.',
+ '例如：开发工具':'For example: Development tools','订阅需返回 Mihomo/Clash YAML；配置仅保存在本机用户目录。':'The subscription must return Mihomo/Clash YAML. Configuration is stored only in the local data directory.',
+ '本地配置':'Local configuration','尚未选择文件':'No file selected','选择本机 YAML 配置文件；保存前不会读取文件内容之外的数据。':'Select a local YAML configuration file. Only the selected file is read when saving.',
+ '代理端口':'Proxy port','控制端口':'Controller port','默认从 17891 起依次 +1 避开已分配端口；若端口被其他程序占用，创建时会明确报错。':'Starts at 17891 and skips assigned ports. Ports occupied by other programs are reported when creating the instance.',
+ '同样自动去重，创建后显示在实例页脚。':'Assigned ports are skipped. Shown in the instance footer after creation.',
+ '该实例未能启动，其他运行中的实例不受影响。':'This instance failed to start. Other running instances are unaffected.',
+ '保留完整错误上下文，不再只显示“配置失败”。':'Full error details are preserved below.',
+ '运行中':'Running','已停止':'Stopped','未返回延迟数值':'No latency value returned','测试失败':'Test failed','无法识别延迟测试结果':'Unrecognized latency result','超时':'Timeout','失败':'Failed','排队中…':'Queued…',
+ '桥接初始化失败：API 未挂载':'Bridge initialization failed: API is unavailable','桥接尚未就绪，请重启应用':'Bridge is not ready. Restart the application.','桥接方法 {name} 不可用':'Bridge method {name} is unavailable','未知错误':'Unknown error',
+ '已复制：{text}':'Copied: {text}','尚未安装，路径未知':'Not installed; path unavailable','正在经下方配置的代理下载…':'Downloading via the configured proxy…','已安装':'Installed','尚未安装，无法启动实例':'Not installed; instances cannot start','已下载 {received} / {total}':'Downloaded {received} / {total}',
+ '{running} 个运行中 / {total} 个实例':'{running} running / {total} instances','还没有实例。':'No instances yet.','点击下方按钮创建第一个。':'Create your first instance below.','还没有实例':'No instances yet','创建独立实例：独立订阅、独立端口、独立进程，互不影响。':'Create isolated instances with independent subscriptions, ports and processes.',
+ '应用连接地址 · HTTP / SOCKS5':'Application proxy address · HTTP / SOCKS5','复制 HTTP 代理 URL':'Copy HTTP proxy URL','复制完整 HTTP 代理 URL':'Copy full HTTP proxy URL','已监听 · 可供应用使用':'Listening · ready for applications','未监听 · 启动后可供应用使用':'Not listening · start the instance first',
+ '允许局域网设备连接此实例':'Allow LAN devices to connect','正在切换监听范围…':'Changing listening scope…','请选择目标设备可访问的网卡地址；虚拟网卡地址不一定可由其他设备访问。':'Choose an interface reachable from your device. Virtual interfaces may not be reachable.',
+ '已允许局域网访问；未找到本机局域网 IPv4 地址，请检查网卡。':'LAN access enabled; no local LAN IPv4 address found. Check network interfaces.','默认仅限本机访问；开启后同一局域网的设备可连接代理端口。':'Local access only by default. Enabling this allows LAN devices to connect to the proxy port.',
+ '复制此网卡的代理 URL':'Copy this interface proxy URL','复制':'Copy','实时速率未提供':'Live rate unavailable','暂无流量':'No traffic','个连接':'connections','本次运行累计 · 实时速率未提供':'Total for this run · live rate unavailable','启动后显示连接信息':'Connection information appears after startup',
+ '远程订阅':'Remote subscription','独立配置与进程':'Independent configuration and process','已开放局域网代理':'LAN proxy enabled','仅本机可连接':'Local access only','实例设置':'Instance Settings','运行中也可更新，校验通过后热加载':'Can update while running; hot-reloads after validation','更新中…':'Updating…','↻ 更新订阅':'↻ Update Subscription','… 处理中':'… Processing','■ 停止实例':'■ Stop Instance','▷ 启动实例':'▷ Start Instance',
+ '查看原因 →':'View details →','实例状态':'Instance status','实例功能':'Instance features','本地管理 · 不修改系统代理，不开启 TUN':'Local management · system proxy and TUN are untouched',
+ '实例未运行：模式与节点选择需在实例启动后操作。':'Start the instance to change modes or select nodes.','直连模式：应用连接不经过代理节点，无需选择节点。':'Direct mode bypasses proxy nodes. No node selection is needed.','手动选择 · 点击节点立即切换当前策略组；各实例互不影响。':'Click a node to switch the current group immediately. Other instances are unaffected.',
+ '重试':'Retry','直连模式下，应用连接不经过代理节点。':'Direct mode bypasses proxy nodes.','正在读取策略组…':'Loading proxy groups…','实例未运行，启动后可读取策略组。':'Start the instance to load proxy groups.','当前配置没有可手动管理的策略组。':'No manageable proxy groups in this configuration.','未选择':'Not selected',
+ '代理策略':'Proxy Policies','仅作用于「{name}」实例 · 组顺序与订阅配置一致':'Applies only to “{name}” · groups follow subscription order','代理模式':'Proxy mode','全局':'Global','直连':'Direct','策略组':'Proxy groups','搜索节点':'Search nodes','⌕ 搜索节点或地区':'⌕ Search nodes or regions','默认排序':'Default order','◴ 测试延迟':'◴ Test latency',
+ '点击重新测试延迟':'Click to retest latency','点击切换该组出口':'Click to select this node','由 Mihomo 自动选择':'Automatically selected by Mihomo','重新测试 {name} 的延迟':'Retest latency for {name}','没有匹配的节点，请尝试其他名称或地区。':'No matching nodes. Try another name or region.',
+ '关闭连接':'Close connection','暂无活跃连接':'No active connections','启动实例后，在这里查看应用连接、策略和出口。':'Start the instance to view application connections, policies and egress.','活跃连接':'Active Connections','共 {count} 条':'{count} total','按实例隔离查看 · 每 3 秒自动刷新':'Isolated per instance · refreshes every 3 seconds','刷新':'Refresh','关闭全部':'Close All','目标地址':'Destination','应用':'Application','策略':'Policy','下载 / 上传':'Download / Upload','当前没有活跃连接。':'No active connections.',
+ '暂无路由规则':'No routing rules','启动实例后，在这里查看当前配置的路由规则（只读预览）。':'Start the instance to preview routing rules (read-only).','路由规则':'Routing Rules','来自当前实例配置，按顺序匹配 · 只读预览':'Current instance configuration · matched in order · read-only','正在读取路由规则…':'Loading routing rules…','读取路由规则失败':'Could not load routing rules','类型':'Type','匹配内容':'Match','出口策略':'Egress policy','当前配置没有路由规则。':'No routing rules in this configuration.',
+ '只修改当前实例。运行中的实例不可修改端口；修改端口会重新拉取配置源并重写配置文件。':'Changes apply only to this instance. Stop it before changing ports. Port changes fetch the configuration source again and rewrite the configuration file.','返回代理':'Back to Proxies','保存设置':'Save Settings','打开实例目录':'Open Instance Folder','删除实例…':'Delete Instance…','实例日志':'Instance Logs','来自 mihomo.log · 只读':'From mihomo.log · read-only','刷新日志':'Refresh Logs','正在读取日志…':'Loading logs…',
+ '界面语言':'Interface language','语言 / Language':'Language','跟随 Windows 系统语言':'Follow Windows system language','状态':'Status','经下方配置的代理下载，也可直接选择本机已有的核心文件。':'Download via the proxy configured below, or choose an existing local core file.','代理 URL':'Proxy URL','默认 {proxy}；可改为 http://127.0.0.1:17890，留空表示直连下载。':'Default: {proxy}. You can use http://127.0.0.1:17890. Leave blank for direct downloads.','下载代理快捷选择':'Download proxy presets','本机代理 7890':'Local proxy 7890','本机代理 17890':'Local proxy 17890',
+ '日志文件尚未生成。启动实例后，这里会显示核心日志。':'No log file yet. Core logs appear here after startup.','读取日志失败：':'Could not read logs: ','「{name}」启动失败 · 端口 {port}':'“{name}” failed to start · port {port}','未记录到错误详情。':'No error details recorded.','实例已停止':'Instance stopped','实例已启动':'Instance started','停止实例失败：':'Could not stop instance: ','实例启动失败':'Instance startup failed',
+ '开放局域网代理':'Enable LAN Proxy','同一局域网设备将可以通过此端口使用代理。请仅在可信网络使用，并检查 Windows 防火墙。继续？':'Devices on the same LAN will be able to use this proxy port. Only enable this on trusted networks and check Windows Firewall. Continue?','已开启局域网代理，请检查 Windows 防火墙。':'LAN proxy enabled. Check Windows Firewall.','已关闭局域网代理':'LAN proxy disabled','切换局域网代理失败：':'Could not change LAN access: ',
+ '正在切换为「{mode}」模式…':'Switching to {mode} mode…','当前实例已切换为{mode}模式':'Current instance switched to {mode} mode','正在切换「{group}」→ {node}':'Switching “{group}” → {node}','已切换：{group} → {node}':'Selected: {group} → {node}','已完成 {finished}/{total}':'Completed {finished}/{total}','延迟测试完成：成功 {ok} · 超时 {timeout} · 失败 {error}{partial}':'Latency test complete: success {ok} · timeout {timeout} · failed {error}{partial}',' · 部分未完成':' · partially completed','请先执行延迟测试，再按延迟排序':'Run a latency test before sorting by latency',
+ '更新订阅':'Update Subscription','将拉取并校验新订阅，运行中的实例校验通过后热加载；失败会尝试恢复原配置。继续？':'Fetch and validate the new subscription, then hot-reload the running instance. On failure, the original configuration will be restored if possible. Continue?','将重新拉取订阅并重写配置文件；覆盖前会保留 config.yaml.bak 备份。继续？':'Fetch the subscription and rewrite the configuration, keeping a config.yaml.bak backup first. Continue?','订阅已更新，旧配置已备份':'Subscription updated; previous configuration backed up','订阅更新失败：':'Subscription update failed: ',
+ '请输入实例名称。':'Please enter an instance name.','实例运行中不可修改端口；请先停止实例再调整端口。':'Stop the instance before changing its ports.','实例设置已保存':'Instance settings saved','删除实例':'Delete Instance','删除「{name}」及本地配置与日志？该操作不可恢复。':'Delete “{name}” and its local configuration and logs? This cannot be undone.','实例已删除':'Instance deleted','连接已关闭':'Connection closed','关闭全部连接':'Close All Connections','确定关闭当前实例的全部活跃连接？':'Close all active connections for this instance?','已关闭全部连接':'All connections closed',
+ '代理端口与控制端口不能相同。':'Proxy and controller ports must differ.','该端口为现有代理保留，请使用其他端口。':'This port is reserved for an existing proxy. Choose another port.','端口已由其他实例使用，请选择不同端口。':'Port already used by another instance. Choose different ports.','请输入 HTTP 或 HTTPS 订阅地址。':'Enter an HTTP or HTTPS subscription URL.','请选择本地 YAML 文件。':'Select a local YAML file.','创建中…':'Creating…','已创建实例「{name}」':'Created instance “{name}”','Mihomo 核心安装完成':'Mihomo core installed','核心下载失败：':'Core download failed: ','核心已切换：':'Core selected: ',
+ '返回了未知的关闭行为':'Unknown close behavior returned','未知的关闭行为':'Unknown close behavior','读取失败：':'Could not load: ','正在保存…':'Saving…','已保存：':'Saved: ','关闭行为已更新':'Close behavior updated','保存失败：':'Could not save: ','代理地址需以 http:// 或 https:// 开头；留空表示直连。':'Proxy URL must start with http:// or https://. Leave blank for direct access.','已保存：直连下载':'Saved: direct downloads','核心下载代理已更新':'Core download proxy updated','复制局域网 HTTP 代理 URL':'Copy LAN HTTP proxy URL',
+ '语言已保存。部分原生菜单和对话框将在重启后更新。':'Language saved. Restart the application to update native menus and dialogs.'
+});
 // pywebview 的 window.pywebview.api 对象先出现、方法后挂载（pywebviewready 事件后才就绪）。
 // 只检查对象真值会在中间窗口期得到 "bridge[name] is not a function"，因此每次调用前等待方法真正可用。
 let apiReadyPromise=null;
@@ -45,9 +99,9 @@ function apiReady(){
       if(found){resolve(found);return}
       window.addEventListener('pywebviewready',()=>{
         const api=check();
-        api?resolve(api):reject(new Error('桥接初始化失败：API 未挂载'));
+        api?resolve(api):reject(new Error(t('桥接初始化失败：API 未挂载')));
       },{once:true});
-      setTimeout(()=>reject(new Error('桥接尚未就绪，请重启应用')),20000);
+      setTimeout(()=>reject(new Error(t('桥接尚未就绪，请重启应用'))),20000);
     });
   }
   return apiReadyPromise;
@@ -56,13 +110,13 @@ async function call(name,...args){
   let result;
   try{
     const bridge=await apiReady();
-    if(typeof bridge[name]!=='function')throw new Error(`桥接方法 ${name} 不可用`);
+    if(typeof bridge[name]!=='function')throw new Error(t("桥接方法 {name} 不可用",{name:name}));
     result=await bridge[name](...args);
   }catch(e){
     // pywebview 侧未捕获异常会以 Promise 拒绝形式返回，统一转成可读错误
     throw (e instanceof Error)?e:new Error(String((e&&e.message)||e));
   }
-  if(!result||result.ok===false)throw new Error((result&&result.error)||'未知错误');
+  if(!result||result.ok===false)throw new Error((result&&result.error)||t('未知错误'));
   return result.data;
 }
 function fmtBytes(value){
@@ -87,7 +141,7 @@ let busyIds=new Set(),updatingIds=new Set(),lanBusyIds=new Set(),polling=false;
 let coreInfo={name:'',installed:false,path:''},coreBusy=false,coreReceived=0,coreTotal=0;
 
 const inst=id=>instances.find(x=>x.id===id);
-const stateName=x=>x.running?'运行中':(x.error?'启动失败':'已停止');
+const stateName=x=>x.running?t('运行中'):(x.error?t('启动失败'):t('已停止'));
 const dotClass=x=>x.running?'on':(x.error?'error':'');
 const updating=x=>updatingIds.has(x.id);
 
@@ -111,14 +165,14 @@ function normalizeDelayResult(value){
     if(status==='ok'){
       const delay=Number(value.delay);
       if(Number.isFinite(delay))return{status:'ok',delay};
-      return{status:'error',error:value.error||'未返回延迟数值'};
+      return{status:'error',error:value.error||t('未返回延迟数值')};
     }
     if(status==='timeout')return{status:'timeout',error:value.error||value.message||''};
-    return{status:'error',error:value.error||value.message||'测试失败'};
+    return{status:'error',error:value.error||value.message||t('测试失败')};
   }
   const delay=Number(value);
   if(value!=null&&Number.isFinite(delay))return{status:'ok',delay};
-  return{status:'error',error:'无法识别延迟测试结果'};
+  return{status:'error',error:t('无法识别延迟测试结果')};
 }
 function latencyRank(entry){
   if(!entry)return 1e9;
@@ -130,9 +184,9 @@ function latencyRank(entry){
 function latencyInfo(entry){
   if(!entry)return{text:'—',bad:false};
   if(entry.status==='ok')return{text:entry.delay+' ms',bad:entry.delay>150};
-  if(entry.status==='timeout')return{text:'超时',bad:true};
-  if(entry.status==='error')return{text:'失败',bad:true};
-  return{text:entry.status==='queued'?'排队中…':'测试中…',bad:false};
+  if(entry.status==='timeout')return{text:t('超时'),bad:true};
+  if(entry.status==='error')return{text:t('失败'),bad:true};
+  return{text:entry.status==='queued'?t('排队中…'):t('测试中…'),bad:false};
 }
 
 let toastTimer;
@@ -156,7 +210,7 @@ function confirmBox(title,text){
   });
 }
 async function copy(text){
-  try{await call('copy_text',text);toast('已复制：'+text)}
+  try{await call('copy_text',text);toast(t('已复制：{text}',{text}))}
   catch(e){toast(e.message,true)}
 }
 
@@ -174,19 +228,19 @@ function renderCore(){
   if(!nameEl)return;
   nameEl.textContent=coreInfo.name||'—';
   const pathEl=$('core-path');
-  if(pathEl)pathEl.textContent=coreInfo.path||'尚未安装，路径未知';
-  $('core-status').textContent=coreBusy?'正在经下方配置的代理下载…':(coreInfo.installed?'已安装':'尚未安装，无法启动实例');
-  $('core-progress').textContent=coreBusy&&coreTotal?`已下载 ${fmtBytes(coreReceived)} / ${fmtBytes(coreTotal)}`:'';
+  if(pathEl)pathEl.textContent=coreInfo.path||t('尚未安装，路径未知');
+  $('core-status').textContent=coreBusy?t('正在经下方配置的代理下载…'):(coreInfo.installed?t('已安装'):t('尚未安装，无法启动实例'));
+  $('core-progress').textContent=coreBusy&&coreTotal?t('已下载 {received} / {total}',{received:fmtBytes(coreReceived),total:fmtBytes(coreTotal)}):'';
   $('core-install').disabled=coreBusy;
 }
 function render(){
   const x=inst(current);
-  $('count').textContent=`${instances.filter(i=>i.running).length} 个运行中 / ${instances.length} 个实例`;
-  $('instances').innerHTML=instances.length?instances.map((a,i)=>`<button class="instance ${a.id===current?'active':''}" data-instance="${a.id}" aria-pressed="${a.id===current}"><span class="flex between"><strong><span class="dot ${dotClass(a)}"></span>${escapeHtml(a.name)}</strong><span style="font-size:10px">${a.error?'!':String(i+1).padStart(2,'0')}</span></span><small>${a.proxy_port} <span style="padding:0 5px">·</span> ${stateName(a)}</small></button>`).join(''):'<p class="muted" style="padding:8px 12px;margin:0">还没有实例。<br>点击下方按钮创建第一个。</p>';
+  $('count').textContent=t("{running} 个运行中 / {total} 个实例",{running:instances.filter(i=>i.running).length,total:instances.length});
+  $('instances').innerHTML=instances.length?instances.map((a,i)=>`<button class="instance ${a.id===current?'active':''}" data-instance="${a.id}" aria-pressed="${a.id===current}"><span class="flex between"><strong><span class="dot ${dotClass(a)}"></span>${escapeHtml(a.name)}</strong><span style="font-size:10px">${a.error?'!':String(i+1).padStart(2,'0')}</span></span><small>${a.proxy_port} <span style="padding:0 5px">·</span> ${stateName(a)}</small></button>`).join(''):`<p class="muted" style="padding:8px 12px;margin:0">${escapeHtml(t("还没有实例。"))}<br>${escapeHtml(t("点击下方按钮创建第一个。"))}</p>`;
   const navSettings=$('nav-settings');
   if(navSettings){navSettings.className=page==='settings'?'active':'';navSettings.setAttribute('aria-current',page==='settings'?'page':'false')}
   if(page==='settings'){
-    $('breadcrumb').textContent='全局设置';
+    $('breadcrumb').textContent=t('全局设置');
     $('main').innerHTML=settingsView();
     bind();
     renderCore();
@@ -195,8 +249,9 @@ function render(){
     return;
   }
   $('breadcrumb').textContent=x?x.name:'—';
-  $('main').innerHTML=x?mainView(x):`<div class="empty" style="margin-top:40px"><h3>还没有实例</h3><p>创建独立实例：独立订阅、独立端口、独立进程，互不影响。</p><button class="primary" id="empty-add">＋ 新建实例</button></div>`;
+  $('main').innerHTML=x?mainView(x):`<div class="empty" style="margin-top:40px"><h3>${escapeHtml(t("还没有实例"))}</h3><p>${escapeHtml(t("创建独立实例：独立订阅、独立端口、独立进程，互不影响。"))}</p><button class="primary" id="empty-add">${escapeHtml(t("＋ 新建实例"))}</button></div>`;
   bind();
+  applyLanguage();
   renderNodes();
   afterRender(x);
 }
@@ -205,22 +260,22 @@ function summaryMetric(x,on){
   const lanAddresses=Array.isArray(x.lan_ipv4)?x.lan_ipv4:[];
   const lanUrls=lanAddresses.map(ip=>`http://${ip}:${x.proxy_port}`);
   const lanBusy=lanBusyIds.has(x.id);
-  return `<div class="metric"><label>应用连接地址 · HTTP / SOCKS5</label><div class="flex between"><div class="value mono proxy-address">${localUrl}</div><button id="copy" class="ghost" aria-label="复制 HTTP 代理 URL" title="复制完整 HTTP 代理 URL">⧉</button></div><small>${on?'已监听 · 可供应用使用':'未监听 · 启动后可供应用使用'}</small><label class="lan-toggle"><input id="allow-lan" type="checkbox" ${x.allow_lan?'checked':''} ${lanBusy?'disabled':''}><span>允许局域网设备连接此实例</span></label><small class="lan-note">${lanBusy?'正在切换监听范围…':x.allow_lan?(lanUrls.length?'请选择目标设备可访问的网卡地址；虚拟网卡地址不一定可由其他设备访问。':'已允许局域网访问；未找到本机局域网 IPv4 地址，请检查网卡。'):'默认仅限本机访问；开启后同一局域网的设备可连接代理端口。'}</small>${x.allow_lan?lanUrls.map(url=>`<div class="lan-address"><span class="mono">${escapeHtml(url)}</span><button type="button" class="ghost copy-lan" data-url="${escapeHtml(url)}" title="复制此网卡的代理 URL">复制</button></div>`).join(''):''}</div>
-<div class="metric"><label>当前流量 ↓ / ↑</label><div class="value" id="sum-traffic">${on?fmtBytes(dyn.down+dyn.up):'—'}</div><small id="sum-traffic-small">${on?`↓ ${fmtBytes(dyn.down)} · ↑ ${fmtBytes(dyn.up)} · 实时速率未提供`:'暂无流量'}</small></div>
-<div class="metric"><label>活跃连接 / 本次已用</label><div class="value"><span id="sum-conn">${on?dyn.count:'0'}</span> <span>个连接</span></div><small id="sum-conn-small">${on?'本次运行累计 · 实时速率未提供':'启动后显示连接信息'}</small></div>`;
+  return `<div class="metric"><label>${escapeHtml(t("应用连接地址 · HTTP / SOCKS5"))}</label><div class="flex between"><div class="value mono proxy-address">${localUrl}</div><button id="copy" class="ghost" aria-label="${escapeHtml(t("复制 HTTP 代理 URL"))}" title="${escapeHtml(t("复制完整 HTTP 代理 URL"))}">⧉</button></div><small>${on?t('已监听 · 可供应用使用'):t('未监听 · 启动后可供应用使用')}</small><label class="lan-toggle"><input id="allow-lan" type="checkbox" ${x.allow_lan?'checked':''} ${lanBusy?'disabled':''}><span>${escapeHtml(t("允许局域网设备连接此实例"))}</span></label><small class="lan-note">${lanBusy?t('正在切换监听范围…'):x.allow_lan?(lanUrls.length?t('请选择目标设备可访问的网卡地址；虚拟网卡地址不一定可由其他设备访问。'):t('已允许局域网访问；未找到本机局域网 IPv4 地址，请检查网卡。')):t('默认仅限本机访问；开启后同一局域网的设备可连接代理端口。')}</small>${x.allow_lan?lanUrls.map(url=>`<div class="lan-address"><span class="mono">${escapeHtml(url)}</span><button type="button" class="ghost copy-lan" data-url="${escapeHtml(url)}" title="${escapeHtml(t("复制此网卡的代理 URL"))}">${escapeHtml(t("复制"))}</button></div>`).join(''):''}</div>
+<div class="metric"><label>${escapeHtml(t("当前流量 ↓ / ↑"))}</label><div class="value" id="sum-traffic">${on?fmtBytes(dyn.down+dyn.up):'—'}</div><small id="sum-traffic-small">${on?`↓ ${fmtBytes(dyn.down)} · ↑ ${fmtBytes(dyn.up)} · ${t("实时速率未提供")}`:t('暂无流量')}</small></div>
+<div class="metric"><label>${escapeHtml(t("活跃连接 / 本次已用"))}</label><div class="value"><span id="sum-conn">${on?dyn.count:'0'}</span> <span>${escapeHtml(t("个连接"))}</span></div><small id="sum-conn-small">${on?t('本次运行累计 · 实时速率未提供'):t('启动后显示连接信息')}</small></div>`;
 }
 function mainView(x){
   const on=x.running;
   const busy=busyIds.has(x.id);
-  return `<div class="title flex between"><div><div class="flex" style="margin-bottom:8px"><h1 style="margin:0">${escapeHtml(x.name)}</h1><span class="status ${dotClass(x)}"><span class="dot ${dotClass(x)}"></span>${stateName(x)}</span></div><div class="muted">${escapeHtml(x.source_label)} <span style="padding:0 8px">/</span> 独立配置与进程 <span style="padding:0 8px">/</span> ${x.allow_lan?'已开放局域网代理':'仅本机可连接'}</div></div><div class="flex"><button id="edit">实例设置</button><button id="update" style="font-size:12px" ${updating(x)?'disabled':''} title="运行中也可更新，校验通过后热加载">${updating(x)?'更新中…':'↻ 更新订阅'}</button><button class="${on?'':'primary'}" id="power" ${busy?'disabled':''}>${busy?'… 处理中':(on?'■ 停止实例':'▷ 启动实例')}</button></div></div>
-${x.error?`<div class="notice"><button id="details">查看原因 →</button><strong>启动失败</strong>　该实例未能启动，其他运行中的实例不受影响。</div>`:''}
-<section class="summary" aria-label="实例状态">${summaryMetric(x,on)}</section>
-<nav class="tabs" aria-label="实例功能">${(tab==='设置'?[...TABS,'设置']:TABS).map(t=>`<button class="tab ${t===tab?'active':''}" data-tab="${t}" aria-current="${t===tab?'page':'false'}">${t}</button>`).join('')}</nav><div id="view" class="fade">${viewFor(x)}</div><footer class="foot"><span><span class="dot ${dotClass(x)}"></span>${on?'核心运行中':'核心未运行'} <span style="margin:0 8px">·</span> 控制端口 <span class="mono">${x.controller_port}</span></span><span>本地管理 · 不修改系统代理，不开启 TUN</span></footer>`;
+  return `<div class="title flex between"><div><div class="flex" style="margin-bottom:8px"><h1 style="margin:0">${escapeHtml(x.name)}</h1><span class="status ${dotClass(x)}"><span class="dot ${dotClass(x)}"></span>${stateName(x)}</span></div><div class="muted">${escapeHtml(x.source_type==='url'?t('远程订阅'):x.source_label)} <span style="padding:0 8px">/</span> ${escapeHtml(t("独立配置与进程"))} <span style="padding:0 8px">/</span> ${x.allow_lan?t('已开放局域网代理'):t('仅本机可连接')}</div></div><div class="flex"><button id="edit">${escapeHtml(t("实例设置"))}</button><button id="update" style="font-size:12px" ${updating(x)?'disabled':''} title="${escapeHtml(t("运行中也可更新，校验通过后热加载"))}">${updating(x)?t('更新中…'):t('↻ 更新订阅')}</button><button class="${on?'':'primary'}" id="power" ${busy?'disabled':''}>${busy?t('… 处理中'):(on?t('■ 停止实例'):t('▷ 启动实例'))}</button></div></div>
+${x.error?`<div class="notice"><button id="details">${escapeHtml(t("查看原因 →"))}</button><strong>${escapeHtml(t("启动失败"))}</strong>　${escapeHtml(t("该实例未能启动，其他运行中的实例不受影响。"))}</div>`:''}
+<section class="summary" aria-label="${escapeHtml(t("实例状态"))}">${summaryMetric(x,on)}</section>
+<nav class="tabs" aria-label="${escapeHtml(t("实例功能"))}">${(tab==='设置'?[...TABS,'设置']:TABS).map(label=>`<button class="tab ${label===tab?'active':''}" data-tab="${label}" aria-current="${label===tab?'page':'false'}">${escapeHtml(t(label))}</button>`).join('')}</nav><div id="view" class="fade">${viewFor(x)}</div><footer class="foot"><span><span class="dot ${dotClass(x)}"></span>${on?t('核心运行中'):t('核心未运行')} <span style="margin:0 8px">·</span> ${escapeHtml(t("控制端口"))} <span class="mono">${x.controller_port}</span></span><span>${escapeHtml(t("本地管理 · 不修改系统代理，不开启 TUN"))}</span></footer>`;
 }
 function helperText(on,modeLabel){
-  if(!on)return '实例未运行：模式与节点选择需在实例启动后操作。';
-  if(modeLabel==='直连')return '直连模式：应用连接不经过代理节点，无需选择节点。';
-  return '手动选择 · 点击节点立即切换当前策略组；各实例互不影响。';
+  if(!on)return t('实例未运行：模式与节点选择需在实例启动后操作。');
+  if(modeLabel==='直连')return t('直连模式：应用连接不经过代理节点，无需选择节点。');
+  return t('手动选择 · 点击节点立即切换当前策略组；各实例互不影响。');
 }
 function proxyView(x){
   const on=x.running;
@@ -228,18 +283,18 @@ function proxyView(x){
   const groups=(proxyData&&proxyData.groups)||[];
   const error=proxyData&&proxyData.error?proxyData.error:'';
   let notice='';
-  if(error)notice=`<div class="notice">${escapeHtml(error)}<button id="proxy-retry">重试</button></div>`;
-  else if(on&&modeLabel==='直连')notice='<div class="notice">直连模式下，应用连接不经过代理节点。</div>';
+  if(error)notice=`<div class="notice">${escapeHtml(error)}<button id="proxy-retry">${escapeHtml(t("重试"))}</button></div>`;
+  else if(on&&modeLabel==='直连')notice=`<div class="notice">${escapeHtml(t("直连模式下，应用连接不经过代理节点。"))}</div>`;
   let groupsHtml='';
-  if(proxyData===null&&on&&!error)groupsHtml='<small>正在读取策略组…</small>';
-  else if(!on)groupsHtml='<small>实例未运行，启动后可读取策略组。</small>';
-  else if(!error&&!groups.length)groupsHtml='<small>当前配置没有可手动管理的策略组。</small>';
-  else groupsHtml=groups.map(g=>`<button class="group-item ${g.name===groupName?'active':''}" data-group="${escapeHtml(g.name)}" aria-pressed="${g.name===groupName}"><span class="gname">${escapeHtml(g.name)}</span><span class="gnow">↳ ${escapeHtml(g.now||'未选择')}</span></button>`).join('');
+  if(proxyData===null&&on&&!error)groupsHtml=`<small>${escapeHtml(t("正在读取策略组…"))}</small>`;
+  else if(!on)groupsHtml=`<small>${escapeHtml(t("实例未运行，启动后可读取策略组。"))}</small>`;
+  else if(!error&&!groups.length)groupsHtml=`<small>${escapeHtml(t("当前配置没有可手动管理的策略组。"))}</small>`;
+  else groupsHtml=groups.map(g=>`<button class="group-item ${g.name===groupName?'active':''}" data-group="${escapeHtml(g.name)}" aria-pressed="${g.name===groupName}"><span class="gname">${escapeHtml(g.name)}</span><span class="gnow">↳ ${escapeHtml(g.now||t('未选择'))}</span></button>`).join('');
   const hasGroups=on&&groups.length>0&&modeLabel!=='直连';
   const hasLatency=Object.keys(latency).length>0;
-  return `<section><div class="toolbar flex between"><div><h2>代理策略</h2><small>仅作用于「${escapeHtml(x.name)}」实例 · 组顺序与订阅配置一致</small></div><div class="segmented" aria-label="代理模式">${['规则','全局','直连'].map(m=>`<button data-mode="${m}" class="${m===modeLabel?'active':''}" aria-pressed="${m===modeLabel}" ${on?'':'disabled'}>${m}</button>`).join('')}</div></div>
+  return `<section><div class="toolbar flex between"><div><h2>${escapeHtml(t("代理策略"))}</h2><small>${escapeHtml(t("仅作用于「{name}」实例 · 组顺序与订阅配置一致",{name:x.name}))}</small></div><div class="segmented" aria-label="${escapeHtml(t("代理模式"))}">${['规则','全局','直连'].map(m=>`<button data-mode="${m}" class="${m===modeLabel?'active':''}" aria-pressed="${m===modeLabel}" ${on?'':'disabled'}>${escapeHtml(t(m))}</button>`).join('')}</div></div>
 ${notice}
-<div class="proxy-cols"><nav class="group-list" aria-label="策略组">${groupsHtml}</nav><div class="nodes-col"><div class="flex between node-tools"><input class="search" id="search" aria-label="搜索节点" placeholder="⌕ 搜索节点或地区" value="${escapeHtml(query)}"><div class="flex"><button class="ghost" id="sort" style="font-size:11px" ${hasGroups&&hasLatency?'':'disabled'}>${sortLat?'默认排序':'按延迟排序'} ↓</button><button id="test" style="font-size:11px" ${hasGroups&&!latencyBusy?'':'disabled'}>${latencyBusy?'测试中…':'◴ 测试延迟'}</button></div></div>
+<div class="proxy-cols"><nav class="group-list" aria-label="${escapeHtml(t("策略组"))}">${groupsHtml}</nav><div class="nodes-col"><div class="flex between node-tools"><input class="search" id="search" aria-label="${escapeHtml(t("搜索节点"))}" placeholder="${escapeHtml(t("⌕ 搜索节点或地区"))}" value="${escapeHtml(query)}"><div class="flex"><button class="ghost" id="sort" style="font-size:11px" ${hasGroups&&hasLatency?'':'disabled'}>${sortLat?t('默认排序'):t('按延迟排序')} ↓</button><button id="test" style="font-size:11px" ${hasGroups&&!latencyBusy?'':'disabled'}>${latencyBusy?t('测试中…'):t('◴ 测试延迟')}</button></div></div>
 <div class="node-grid" id="nodes"></div>
 <p class="helper">${helperText(on,modeLabel)}</p></div></div></section>`;
 }
@@ -262,9 +317,9 @@ function renderNodes(){
     const entry=latency[n];
     const info=latencyInfo(entry);
     const testing=entry&&entry.status==='testing';
-    const hint=escapeHtml(entry&&entry.error?entry.error:'点击重新测试延迟');
-    return `<div class="node ${selected?'selected':''}"><button class="node-pick" data-node="${escapeHtml(n)}" aria-pressed="${selected}" ${selectable?'':'disabled'}><span class="region">${escapeHtml(String(n).slice(0,2))}</span><span><span class="node-name">${escapeHtml(n)}${selected?'<span class="check">✓</span>':''}</span><br><small>${selectable?'点击切换该组出口':'由 Mihomo 自动选择'}</small></span></button><button class="latency ${info.bad?'bad':''} ${testing?'testing':''}" data-test-node="${escapeHtml(n)}" ${canTest?'':'disabled'} title="${hint}" aria-label="重新测试 ${escapeHtml(n)} 的延迟">${info.text}</button></div>`;
-  }).join(''):'<div class="empty">没有匹配的节点，请尝试其他名称或地区。</div>';
+    const hint=escapeHtml(entry&&entry.error?entry.error:t('点击重新测试延迟'));
+    return `<div class="node ${selected?'selected':''}"><button class="node-pick" data-node="${escapeHtml(n)}" aria-pressed="${selected}" ${selectable?'':'disabled'}><span class="region">${escapeHtml(String(n).slice(0,2))}</span><span><span class="node-name">${escapeHtml(n)}${selected?'<span class="check">✓</span>':''}</span><br><small>${selectable?t('点击切换该组出口'):t('由 Mihomo 自动选择')}</small></span></button><button class="latency ${info.bad?'bad':''} ${testing?'testing':''}" data-test-node="${escapeHtml(n)}" ${canTest?'':'disabled'} title="${hint}" aria-label="${escapeHtml(t("重新测试 {name} 的延迟",{name:n}))}">${info.text}</button></div>`;
+  }).join(''):`<div class="empty">${escapeHtml(t("没有匹配的节点，请尝试其他名称或地区。"))}</div>`;
   $('nodes').querySelectorAll('[data-node]').forEach(b=>b.onclick=()=>pickNode(b.dataset.node));
   $('nodes').querySelectorAll('[data-test-node]').forEach(b=>b.onclick=()=>retestNode(b.dataset.testNode));
 }
@@ -274,36 +329,37 @@ function connRow(c){
   const target=host+':'+(meta.destinationPort||'');
   const process=meta.process||'—';
   const chains=(c.chains||[]).join(' → ')||'—';
-  return `<tr><td class="mono">${escapeHtml(target)}</td><td>${escapeHtml(process)}</td><td class="muted">${escapeHtml(chains)}</td><td class="mono muted">${fmtBytes(c.download)} / ${fmtBytes(c.upload)}</td><td style="text-align:right"><button class="ghost conn-close" data-conn="${escapeHtml(c.id||'')}" title="关闭连接" style="padding:2px 8px;font-size:12px">×</button></td></tr>`;
+  return `<tr><td class="mono">${escapeHtml(target)}</td><td>${escapeHtml(process)}</td><td class="muted">${escapeHtml(chains)}</td><td class="mono muted">${fmtBytes(c.download)} / ${fmtBytes(c.upload)}</td><td style="text-align:right"><button class="ghost conn-close" data-conn="${escapeHtml(c.id||'')}" title="${escapeHtml(t("关闭连接"))}" style="padding:2px 8px;font-size:12px">×</button></td></tr>`;
 }
 function otherView(x){
   const on=x.running;
   if(tab==='连接'){
-    if(!on)return '<div class="empty"><h3>暂无活跃连接</h3><p>启动实例后，在这里查看应用连接、策略和出口。</p></div>';
-    return `<div class="flex between toolbar"><h2>活跃连接 <span class="pill">共 ${dyn.count} 条</span></h2><div class="flex"><small>按实例隔离查看 · 每 3 秒自动刷新</small><button id="conn-refresh" style="font-size:11px">刷新</button><button id="conn-close-all" class="danger" style="font-size:11px">关闭全部</button></div></div><table class="table"><thead><tr><th>目标地址</th><th>应用</th><th>策略</th><th>下载 / 上传</th><th></th></tr></thead><tbody>${dyn.list.length?dyn.list.map(c=>connRow(c)).join(''):'<tr><td colspan="5" class="muted">当前没有活跃连接。</td></tr>'}</tbody></table>`;
+    if(!on)return `<div class="empty"><h3>${escapeHtml(t("暂无活跃连接"))}</h3><p>${escapeHtml(t("启动实例后，在这里查看应用连接、策略和出口。"))}</p></div>`;
+    return `<div class="flex between toolbar"><h2>${escapeHtml(t("活跃连接"))} <span class="pill">${escapeHtml(t("共 {count} 条",{count:dyn.count}))}</span></h2><div class="flex"><small>${escapeHtml(t("按实例隔离查看 · 每 3 秒自动刷新"))}</small><button id="conn-refresh" style="font-size:11px">${escapeHtml(t("刷新"))}</button><button id="conn-close-all" class="danger" style="font-size:11px">${escapeHtml(t("关闭全部"))}</button></div></div><table class="table"><thead><tr><th>${escapeHtml(t("目标地址"))}</th><th>${escapeHtml(t("应用"))}</th><th>${escapeHtml(t("策略"))}</th><th>${escapeHtml(t("下载 / 上传"))}</th><th></th></tr></thead><tbody>${dyn.list.length?dyn.list.map(c=>connRow(c)).join(''):`<tr><td colspan="5" class="muted">${escapeHtml(t("当前没有活跃连接。"))}</td></tr>`}</tbody></table>`;
   }
   if(tab==='规则'){
-    if(!on)return '<div class="empty"><h3>暂无路由规则</h3><p>启动实例后，在这里查看当前配置的路由规则（只读预览）。</p></div>';
-    if(rulesLoading)return '<div class="toolbar"><h2>路由规则</h2><small>来自当前实例配置，按顺序匹配 · 只读预览</small></div><p class="muted">正在读取路由规则…</p>';
-    if(typeof rules==='string')return `<div class="toolbar"><h2>路由规则</h2><small>来自当前实例配置，按顺序匹配 · 只读预览</small></div><div class="empty"><h3>读取路由规则失败</h3><p>${escapeHtml(rules)}</p><button id="rules-retry">重试</button></div>`;
+    if(!on)return `<div class="empty"><h3>${escapeHtml(t("暂无路由规则"))}</h3><p>${escapeHtml(t("启动实例后，在这里查看当前配置的路由规则（只读预览）。"))}</p></div>`;
+    if(rulesLoading)return `<div class="toolbar"><h2>${escapeHtml(t("路由规则"))}</h2><small>${escapeHtml(t("来自当前实例配置，按顺序匹配 · 只读预览"))}</small></div><p class="muted">${escapeHtml(t("正在读取路由规则…"))}</p>`;
+    if(typeof rules==='string')return `<div class="toolbar"><h2>${escapeHtml(t("路由规则"))}</h2><small>${escapeHtml(t("来自当前实例配置，按顺序匹配 · 只读预览"))}</small></div><div class="empty"><h3>${escapeHtml(t("读取路由规则失败"))}</h3><p>${escapeHtml(rules)}</p><button id="rules-retry">${escapeHtml(t("重试"))}</button></div>`;
     const list=Array.isArray(rules)?rules:[];
-    return `<div class="flex between toolbar"><div><h2>路由规则</h2><small>来自当前实例配置，按顺序匹配 · 只读预览</small></div><button id="rules-refresh" style="font-size:11px">刷新</button></div><table class="table"><thead><tr><th>类型</th><th>匹配内容</th><th>出口策略</th></tr></thead><tbody>${list.length?list.map(r=>`<tr><td>${escapeHtml(r.type||'—')}</td><td class="mono">${escapeHtml(r.payload||'—')}</td><td class="muted">${escapeHtml(r.proxy||'—')}</td></tr>`).join(''):'<tr><td colspan="3" class="muted">当前配置没有路由规则。</td></tr>'}</tbody></table>`;
+    return `<div class="flex between toolbar"><div><h2>${escapeHtml(t("路由规则"))}</h2><small>${escapeHtml(t("来自当前实例配置，按顺序匹配 · 只读预览"))}</small></div><button id="rules-refresh" style="font-size:11px">${escapeHtml(t("刷新"))}</button></div><table class="table"><thead><tr><th>${escapeHtml(t("类型"))}</th><th>${escapeHtml(t("匹配内容"))}</th><th>${escapeHtml(t("出口策略"))}</th></tr></thead><tbody>${list.length?list.map(r=>`<tr><td>${escapeHtml(r.type||'—')}</td><td class="mono">${escapeHtml(r.payload||'—')}</td><td class="muted">${escapeHtml(r.proxy||'—')}</td></tr>`).join(''):`<tr><td colspan="3" class="muted">${escapeHtml(t("当前配置没有路由规则。"))}</td></tr>`}</tbody></table>`;
   }
   if(tab==='设置'){
-    return `<h2>实例设置</h2><p class="muted" style="max-width:600px">只修改当前实例。运行中的实例不可修改端口；修改端口会重新拉取配置源并重写配置文件。</p><form id="settings" style="max-width:600px;margin-top:24px"><div class="form-grid"><label class="field wide">实例名称<input id="edit-name" value="${escapeHtml(x.name)}" required maxlength="30"></label><label class="field">代理端口<input id="edit-port" type="number" min="1024" max="65535" value="${x.proxy_port}" required ${on?'disabled':''}></label><label class="field">控制端口<input id="edit-control" type="number" min="1024" max="65535" value="${x.controller_port}" required ${on?'disabled':''}></label></div><p id="settings-error" class="error-text" role="alert"></p><div class="form-actions"><button type="button" id="back">返回代理</button><button class="primary">保存设置</button></div></form><div class="flex" style="max-width:600px;border-top:1px solid var(--line);margin-top:22px;padding-top:16px"><button id="open-folder">打开实例目录</button><button id="delete" class="danger">删除实例…</button></div>`;
+    return `<h2>${escapeHtml(t("实例设置"))}</h2><p class="muted" style="max-width:600px">${escapeHtml(t("只修改当前实例。运行中的实例不可修改端口；修改端口会重新拉取配置源并重写配置文件。"))}</p><form id="settings" novalidate style="max-width:600px;margin-top:24px"><div class="form-grid"><label class="field wide">${escapeHtml(t("实例名称"))}<input id="edit-name" value="${escapeHtml(x.name)}" required maxlength="30"></label><label class="field">${escapeHtml(t("代理端口"))}<input id="edit-port" type="number" min="1024" max="65535" value="${x.proxy_port}" required ${on?'disabled':''}></label><label class="field">${escapeHtml(t("控制端口"))}<input id="edit-control" type="number" min="1024" max="65535" value="${x.controller_port}" required ${on?'disabled':''}></label></div><p id="settings-error" class="error-text" role="alert"></p><div class="form-actions"><button type="button" id="back">${escapeHtml(t("返回代理"))}</button><button class="primary">${escapeHtml(t("保存设置"))}</button></div></form><div class="flex" style="max-width:600px;border-top:1px solid var(--line);margin-top:22px;padding-top:16px"><button id="open-folder">${escapeHtml(t("打开实例目录"))}</button><button id="delete" class="danger">${escapeHtml(t("删除实例…"))}</button></div>`;
   }
-  return `<div class="flex between toolbar"><h2>实例日志</h2><div class="flex"><span class="pill">来自 mihomo.log · 只读</span><button id="log-refresh" style="font-size:11px">刷新日志</button></div></div><div class="log" id="log-box">正在读取日志…</div>`;
+  return `<div class="flex between toolbar"><h2>${escapeHtml(t("实例日志"))}</h2><div class="flex"><span class="pill">${escapeHtml(t("来自 mihomo.log · 只读"))}</span><button id="log-refresh" style="font-size:11px">${escapeHtml(t("刷新日志"))}</button></div></div><div class="log" id="log-box">${escapeHtml(t("正在读取日志…"))}</div>`;
 }
 function viewFor(x){
   if(tab==='代理')return proxyView(x);
   return otherView(x);
 }
 function settingsView(){
-  return `<div class="flex between toolbar"><div><h2>全局设置</h2><small>作用于整个应用与所有实例，与单个实例无关。</small></div></div>
+  return `<div class="flex between toolbar"><div><h2>${escapeHtml(t("全局设置"))}</h2><small>${escapeHtml(t("作用于整个应用与所有实例，与单个实例无关。"))}</small></div></div>
 <div class="settings-grid">
-<section class="section"><h3>Mihomo 核心</h3><div class="kv"><span>核心文件</span><span class="mono" id="core-name">—</span></div><div class="address mono" id="core-path">—</div><div class="kv"><span>状态</span><span id="core-status"></span></div><small id="core-progress" style="display:block;color:var(--accent)"></small><div class="flex" style="margin-top:14px"><button id="core-install">下载 / 更新核心</button><button id="core-pick" class="ghost">更换核心…</button><button id="open-core-folder" class="ghost">打开核心文件所在文件夹</button></div><small style="display:block;margin-top:8px">经下方配置的代理下载，也可直接选择本机已有的核心文件。</small></section>
-<section class="section"><h3>核心下载代理</h3><label class="field wide" style="max-width:420px">代理 URL<input id="download-proxy" placeholder="${DOWNLOAD_PROXY_DEFAULT}"><small>默认 ${DOWNLOAD_PROXY_DEFAULT}；可改为 http://127.0.0.1:17890，留空表示直连下载。</small></label><div class="segmented" aria-label="下载代理快捷选择" style="margin-top:12px;max-width:420px">${DOWNLOAD_PROXY_PRESETS.map(([t,v])=>`<button type="button" data-dp="${v}" aria-pressed="false">${t}</button>`).join('')}</div><div class="form-actions" style="justify-content:flex-start"><button id="save-download-proxy">保存代理设置</button></div><small id="download-proxy-status" role="status" style="display:block;margin-top:8px"></small></section>
-<section class="section"><h3>关闭窗口时</h3><label class="field wide" style="max-width:420px">窗口关闭行为<select id="close-behavior" aria-describedby="close-behavior-status"><option value="exit">退出应用并停止所有实例</option><option value="tray">隐藏到托盘并保持实例运行</option></select><small>决定点击窗口 ✕ 后应用的去向。</small></label><small id="close-behavior-status" role="status" style="display:block;margin-top:8px"></small></section>
+<section class="section"><h3>${escapeHtml(t("语言 / Language"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("界面语言"))}<select id="language-choice"><option value="auto">${escapeHtml(t("跟随 Windows 系统语言"))}</option><option value="zh-CN">${escapeHtml(t("简体中文"))}</option><option value="en">English</option></select></label><div class="form-actions" style="justify-content:flex-start"><button id="save-language">${escapeHtml(t("保存语言设置"))}</button></div><small id="language-status" role="status"></small></section>
+<section class="section"><h3>${escapeHtml(t("Mihomo 核心"))}</h3><div class="kv"><span>${escapeHtml(t("核心文件"))}</span><span class="mono" id="core-name">—</span></div><div class="address mono" id="core-path">—</div><div class="kv"><span>${escapeHtml(t("状态"))}</span><span id="core-status"></span></div><small id="core-progress" style="display:block;color:var(--accent)"></small><div class="flex" style="margin-top:14px"><button id="core-install">${escapeHtml(t("下载 / 更新核心"))}</button><button id="core-pick" class="ghost">${escapeHtml(t("更换核心…"))}</button><button id="open-core-folder" class="ghost">${escapeHtml(t("打开核心文件所在文件夹"))}</button></div><small style="display:block;margin-top:8px">${escapeHtml(t("经下方配置的代理下载，也可直接选择本机已有的核心文件。"))}</small></section>
+<section class="section"><h3>${escapeHtml(t("核心下载代理"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("代理 URL"))}<input id="download-proxy" placeholder="${DOWNLOAD_PROXY_DEFAULT}"><small>${escapeHtml(t("默认 {proxy}；可改为 http://127.0.0.1:17890，留空表示直连下载。",{proxy:DOWNLOAD_PROXY_DEFAULT}))}</small></label><div class="segmented" aria-label="${escapeHtml(t("下载代理快捷选择"))}" style="margin-top:12px;max-width:420px">${DOWNLOAD_PROXY_PRESETS.map(([label,v])=>`<button type="button" data-dp="${v}" aria-pressed="false">${escapeHtml(t(label))}</button>`).join('')}</div><div class="form-actions" style="justify-content:flex-start"><button id="save-download-proxy">${escapeHtml(t("保存代理设置"))}</button></div><small id="download-proxy-status" role="status" style="display:block;margin-top:8px"></small></section>
+<section class="section"><h3>${escapeHtml(t("关闭窗口时"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("窗口关闭行为"))}<select id="close-behavior" aria-describedby="close-behavior-status"><option value="exit">${escapeHtml(t("退出应用并停止所有实例"))}</option><option value="tray">${escapeHtml(t("隐藏到托盘并保持实例运行"))}</option></select><small>${escapeHtml(t("决定点击窗口 ✕ 后应用的去向。"))}</small></label><small id="close-behavior-status" role="status" style="display:block;margin-top:8px"></small></section>
 </div>`;
 }
 
@@ -355,9 +411,9 @@ async function loadLog(){
   try{
     const text=await call('read_log',id);
     if(gen!==logGen||tab!=='日志'||current!==id)return;
-    $('log-box').textContent=text||'日志文件尚未生成。启动实例后，这里会显示核心日志。';
+    $('log-box').textContent=text||t('日志文件尚未生成。启动实例后，这里会显示核心日志。');
   }catch(e){
-    if(gen===logGen&&tab==='日志'&&current===id)$('log-box').textContent='读取日志失败：'+e.message;
+    if(gen===logGen&&tab==='日志'&&current===id)$('log-box').textContent=t('读取日志失败：')+e.message;
   }
 }
 async function pollDyn(){
@@ -392,9 +448,9 @@ function updateSummaryDom(){
   if(!x||!$('sum-traffic'))return;
   const on=x.running;
   $('sum-traffic').textContent=on?fmtBytes(dyn.down+dyn.up):'—';
-  $('sum-traffic-small').textContent=on?`↓ ${fmtBytes(dyn.down)} · ↑ ${fmtBytes(dyn.up)} · 实时速率未提供`:'暂无流量';
+  $('sum-traffic-small').textContent=on?`↓ ${fmtBytes(dyn.down)} · ↑ ${fmtBytes(dyn.up)} · ${t("实时速率未提供")}`:t('暂无流量');
   $('sum-conn').textContent=String(on?dyn.count:'0');
-  $('sum-conn-small').textContent=on?'本次运行累计 · 实时速率未提供':'启动后显示连接信息';
+  $('sum-conn-small').textContent=on?t('本次运行累计 · 实时速率未提供'):t('启动后显示连接信息');
 }
 
 // ============ 动作 ============
@@ -414,8 +470,8 @@ async function selectInstance(id){
   if(x&&x.running)loadProxies();
 }
 function openErrorDialog(x){
-  $('err-notice').textContent=`「${x.name}」启动失败 · 端口 ${x.proxy_port}`;
-  $('err-log').textContent=x.error||'未记录到错误详情。';
+  $('err-notice').textContent=t("「{name}」启动失败 · 端口 {port}",{name:x.name,port:x.proxy_port});
+  $('err-log').textContent=x.error||t('未记录到错误详情。');
   $('error-dialog').showModal();
 }
 async function togglePower(){
@@ -424,9 +480,9 @@ async function togglePower(){
   busyIds.add(x.id);render();
   const id=x.id,wasRunning=x.running;
   try{
-    if(wasRunning){await call('stop_instance',id);toast('实例已停止')}
-    else{await call('start_instance',id);toast('实例已启动')}
-  }catch(e){toast(wasRunning?'停止实例失败：'+e.message:'实例启动失败',true)}
+    if(wasRunning){await call('stop_instance',id);toast(t('实例已停止'))}
+    else{await call('start_instance',id);toast(t('实例已启动'))}
+  }catch(e){toast(wasRunning?t('停止实例失败：')+e.message:t('实例启动失败'),true)}
   busyIds.delete(id);
   dynSig='init';connSig='init';dyn={down:0,up:0,count:0,list:[]};
   resetDelayState();proxyData=null;proxyGen++;rules=null;logGen++;
@@ -438,14 +494,14 @@ async function togglePower(){
 }
 async function toggleLan(id,enabled){
   if(lanBusyIds.has(id))return;
-  if(enabled&&!await confirmBox('开放局域网代理','同一局域网设备将可以通过此端口使用代理。请仅在可信网络使用，并检查 Windows 防火墙。继续？')){render();return}
+  if(enabled&&!await confirmBox(t('开放局域网代理'),t('同一局域网设备将可以通过此端口使用代理。请仅在可信网络使用，并检查 Windows 防火墙。继续？'))){render();return}
   lanBusyIds.add(id);render();
   try{
     await call('set_instance_lan',id,enabled);
     await refreshInstances();
-    if(current===id)toast(enabled?'已开启局域网代理，请检查 Windows 防火墙。':'已关闭局域网代理');
+    if(current===id)toast(enabled?t('已开启局域网代理，请检查 Windows 防火墙。'):t('已关闭局域网代理'));
   }catch(e){
-    toast('切换局域网代理失败：'+e.message,true);
+    toast(t('切换局域网代理失败：')+e.message,true);
     await refreshInstances();
   }finally{
     lanBusyIds.delete(id);
@@ -455,11 +511,11 @@ async function toggleLan(id,enabled){
 async function changeMode(label){
   const x=inst(current);
   if(!x||!x.running)return;
-  toast(`正在切换为「${label}」模式…`);
+  toast(t("正在切换为「{mode}」模式…",{mode:t(label)}));
   try{
     await call('set_mode',x.id,MODE_KEYS[label]||'rule');
     await loadProxies();
-    toast('当前实例已切换为'+label+'模式');
+    toast(t('当前实例已切换为{mode}模式',{mode:t(label)}));
   }catch(e){toast(e.message,true);await loadProxies()}
 }
 async function pickNode(node){
@@ -469,10 +525,10 @@ async function pickNode(node){
   const group=groups.find(g=>g.name===groupName)||groups[0];
   if(!group)return;
   try{
-    toast(`正在切换「${group.name}」→ ${node}`);
+    toast(t("正在切换「{group}」→ {node}",{group:group.name,node:node}));
     await call('choose_node',x.id,group.name,node);
     await loadProxies();
-    toast(`已切换：${group.name} → ${node}`);
+    toast(t("已切换：{group} → {node}",{group:group.name,node:node}));
   }catch(e){toast(e.message,true)}
 }
 async function testNodeDelay(node,gen,id){
@@ -492,7 +548,7 @@ async function testNodeDelay(node,gen,id){
     const button=$('test');
     const total=Object.keys(latency).length;
     const finished=Object.values(latency).filter(v=>v&&['ok','timeout','error'].includes(v.status)).length;
-    if(button)button.textContent=`已完成 ${finished}/${total}`;
+    if(button)button.textContent=t("已完成 {finished}/{total}",{finished:finished,total:total});
   }
   return entry;
 }
@@ -513,7 +569,7 @@ async function testDelay(){
   const nodes=[...group.all];
   for(const n of nodes)latency[n]={status:'queued'};
   render();
-  if($('test'))$('test').textContent=`已完成 0/${nodes.length}`;
+  if($('test'))$('test').textContent=t("已完成 {finished}/{total}",{finished:0,total:nodes.length});
   const queue=nodes.slice();
   const worker=async()=>{
     while(queue.length){
@@ -527,28 +583,27 @@ async function testDelay(){
   const settled=nodes.map(n=>latency[n]).filter(v=>v&&v.status!=='testing');
   const count=status=>settled.filter(v=>v.status===status).length;
   const ok=count('ok'),timeout=count('timeout'),error=count('error');
-  toast(`延迟测试完成：成功 ${ok} · 超时 ${timeout} · 失败 ${error}${settled.length<nodes.length?' · 部分未完成':''}`);
+  toast(t("延迟测试完成：成功 {ok} · 超时 {timeout} · 失败 {error}{partial}",{ok:ok,timeout:timeout,error:error,partial:settled.length<nodes.length?t(' · 部分未完成'):''}));
   render();
 }
 function toggleSort(){
-  if(!Object.keys(latency).length){toast('请先执行延迟测试，再按延迟排序');return}
+  if(!Object.keys(latency).length){toast(t('请先执行延迟测试，再按延迟排序'));return}
   sortLat=!sortLat;
   renderNodes();
   const b=$('sort');
-  if(b)b.textContent=(sortLat?'默认排序':'按延迟排序')+' ↓';
+  if(b)b.textContent=(sortLat?t('默认排序'):t('按延迟排序'))+' ↓';
 }
 async function updateSubscription(id){
   const x=inst(id);
   if(!x)return;
-  if(!await confirmBox('更新订阅',x.running
-    ?'将拉取并校验新订阅，运行中的实例校验通过后热加载；失败会尝试恢复原配置。继续？'
-    :'将重新拉取订阅并重写配置文件；覆盖前会保留 config.yaml.bak 备份。继续？'))return;
+  if(!await confirmBox(t('更新订阅'),x.running
+    ?t('将拉取并校验新订阅，运行中的实例校验通过后热加载；失败会尝试恢复原配置。继续？'):t('将重新拉取订阅并重写配置文件；覆盖前会保留 config.yaml.bak 备份。继续？')))return;
   updatingIds.add(id);render();
   try{
     await call('update_subscription',id);
     if(current===id){proxyData=null;proxyGen++;resetDelayState();rules=null;rulesGen++}
-    toast('订阅已更新，旧配置已备份');
-  }catch(e){toast('订阅更新失败：'+e.message,true)}
+    toast(t('订阅已更新，旧配置已备份'));
+  }catch(e){toast(t('订阅更新失败：')+e.message,true)}
   updatingIds.delete(id);
   await refreshInstances();render();
 }
@@ -557,19 +612,20 @@ async function saveSettings(x){
   const p=+$('edit-port').value,c=+$('edit-control').value;
   const errEl=$('settings-error');
   errEl.textContent='';
-  if(!name){errEl.textContent='请输入实例名称。';return}
-  if(x.running&&(p!==x.proxy_port||c!==x.controller_port)){errEl.textContent='实例运行中不可修改端口；请先停止实例再调整端口。';return}
+  if(!name){errEl.textContent=t('请输入实例名称。');return}
+  if(x.running&&(p!==x.proxy_port||c!==x.controller_port)){errEl.textContent=t('实例运行中不可修改端口；请先停止实例再调整端口。');return}
+  const invalid=portError(p,c,x.id);if(invalid){errEl.textContent=invalid;return}
   try{
     await call('save_settings',x.id,name,p,c);
     await refreshInstances();
-    tab='代理';render();toast('实例设置已保存');
+    tab='代理';render();toast(t('实例设置已保存'));
   }catch(e){errEl.textContent=e.message}
 }
 async function deleteInstance(id){
   const x=inst(id);
   if(!x)return;
-  if(!await confirmBox('删除实例',`删除「${x.name}」及本地配置与日志？该操作不可恢复。`))return;
-  try{await call('delete_instance',id);toast('实例已删除')}
+  if(!await confirmBox(t('删除实例'),t("删除「{name}」及本地配置与日志？该操作不可恢复。",{name:x.name})))return;
+  try{await call('delete_instance',id);toast(t('实例已删除'))}
   catch(e){toast(e.message,true);return}
   if(current===id)current=null;
   await refreshInstances();render();
@@ -577,24 +633,25 @@ async function deleteInstance(id){
 async function closeConnection(connId){
   const x=inst(current);
   if(!x||!connId)return;
-  try{await call('close_connection',x.id,connId);toast('连接已关闭')}
+  try{await call('close_connection',x.id,connId);toast(t('连接已关闭'))}
   catch(e){toast(e.message,true)}
   pollDyn();
 }
 async function closeAllConnections(){
   const x=inst(current);
   if(!x)return;
-  if(!await confirmBox('关闭全部连接','确定关闭当前实例的全部活跃连接？'))return;
-  try{await call('close_all_connections',x.id);toast('已关闭全部连接')}
+  if(!await confirmBox(t('关闭全部连接'),t('确定关闭当前实例的全部活跃连接？')))return;
+  try{await call('close_all_connections',x.id);toast(t('已关闭全部连接'))}
   catch(e){toast(e.message,true)}
   pollDyn();
 }
 
 // ============ 新建实例对话框 ============
 function portError(p,c,skipId=null){
-  if(p===c)return '代理端口与控制端口不能相同。';
-  if(PORT_ERROR_RESERVED.includes(p)||PORT_ERROR_RESERVED.includes(c))return '该端口为现有代理保留，请使用其他端口。';
-  if(instances.some(x=>x.id!==skipId&&[x.proxy_port,x.controller_port].some(v=>v===p||v===c)))return '端口已由其他实例使用，请选择不同端口。';
+  if(!Number.isInteger(p)||!Number.isInteger(c)||p<1||p>65535||c<1||c>65535)return t('端口必须是 1–65535 的整数。');
+  if(p===c)return t('代理端口与控制端口不能相同。');
+  if(PORT_ERROR_RESERVED.includes(p)||PORT_ERROR_RESERVED.includes(c))return t('该端口为现有代理保留，请使用其他端口。');
+  if(instances.some(x=>x.id!==skipId&&[x.proxy_port,x.controller_port].some(v=>v===p||v===c)))return t('端口已由其他实例使用，请选择不同端口。');
   return '';
 }
 let creatingFile='';
@@ -623,12 +680,12 @@ async function submitCreate(e){
   const p=+$('new-port').value,c=+$('new-control').value;
   const sourceType=$('source-type').value;
   let err=portError(p,c);
-  if(!$('new-name').value.trim())err='请输入实例名称。';
-  if(sourceType==='url'&&!/^https?:\/\//i.test($('new-url').value))err='请输入 HTTP 或 HTTPS 订阅地址。';
-  if(sourceType==='file'&&!creatingFile)err='请选择本地 YAML 文件。';
+  if(!$('new-name').value.trim())err=t('请输入实例名称。');
+  if(sourceType==='url'&&!/^https?:\/\//i.test($('new-url').value))err=t('请输入 HTTP 或 HTTPS 订阅地址。');
+  if(sourceType==='file'&&!creatingFile)err=t('请选择本地 YAML 文件。');
   if(err){$('form-error').textContent=err;return}
   const submitBtn=$('create-form').querySelector('.primary');
-  submitBtn.disabled=true;submitBtn.textContent='创建中…';
+  submitBtn.disabled=true;submitBtn.textContent=t('创建中…');
   try{
     const item=await call('create_instance',$('new-name').value.trim(),sourceType,
       sourceType==='url'?$('new-url').value.trim():creatingFile,p,c);
@@ -639,9 +696,9 @@ async function submitCreate(e){
     tab='代理';groupName='';query='';resetDelayState();proxyData=null;rules=null;
     dyn={down:0,up:0,count:0,list:[]};dynSig='init';connSig='init';
     render();
-    toast(`已创建实例「${item.name}」`);
+    toast(t("已创建实例「{name}」",{name:item.name}));
   }catch(e2){$('form-error').textContent=e2.message}
-  submitBtn.disabled=false;submitBtn.textContent='创建实例';
+  submitBtn.disabled=false;submitBtn.textContent=t('创建实例');
 }
 
 // ============ 核心管理 ============
@@ -651,10 +708,10 @@ async function installCore(){
   try{
     await call('install_core');
     coreInfo=await call('core_info');
-    toast('Mihomo 核心安装完成');
+    toast(t('Mihomo 核心安装完成'));
   }catch(e){
     try{coreInfo=await call('core_info')}catch(_){}
-    toast('核心下载失败：'+e.message,true);
+    toast(t('核心下载失败：')+e.message,true);
   }
   coreBusy=false;renderCore();
 }
@@ -663,7 +720,7 @@ async function pickCore(){
     const path=await call('choose_core_file');
     if(!path)return;
     coreInfo=await call('save_core_path',path);
-    toast('核心已切换：'+coreInfo.name);
+    toast(t('核心已切换：')+coreInfo.name);
     renderCore();
   }catch(e){toast(e.message,true)}
 }
@@ -682,11 +739,11 @@ async function loadCloseBehavior(){
   try{
     const value=await call('get_close_behavior');
     const normalized=typeof value==='string'?value:(value&&value.value);
-    if(normalized!=='exit'&&normalized!=='tray')throw new Error('返回了未知的关闭行为');
+    if(normalized!=='exit'&&normalized!=='tray')throw new Error(t('返回了未知的关闭行为'));
     $('close-behavior').value=normalized;
     closeBehaviorStatus('');
   }catch(e){
-    closeBehaviorStatus('读取失败：'+e.message,true);
+    closeBehaviorStatus(t('读取失败：')+e.message,true);
   }
 }
 async function saveCloseBehavior(){
@@ -694,16 +751,16 @@ async function saveCloseBehavior(){
   const select=$('close-behavior');
   if(!select)return;
   const value=select.value;
-  if(value!=='exit'&&value!=='tray'){closeBehaviorStatus('未知的关闭行为',true);return}
+  if(value!=='exit'&&value!=='tray'){closeBehaviorStatus(t('未知的关闭行为'),true);return}
   closeBehaviorBusy=true;select.disabled=true;
-  closeBehaviorStatus('正在保存…');
+  closeBehaviorStatus(t('正在保存…'));
   try{
     await call('set_close_behavior',value);
-    closeBehaviorStatus('已保存：'+CLOSE_BEHAVIOR_LABELS[value]);
-    toast('关闭行为已更新');
+    closeBehaviorStatus(t('已保存：')+t(CLOSE_BEHAVIOR_LABELS[value]));
+    toast(t('关闭行为已更新'));
   }catch(e){
-    closeBehaviorStatus('保存失败：'+e.message,true);
-    toast('保存失败：'+e.message,true);
+    closeBehaviorStatus(t('保存失败：')+e.message,true);
+    toast(t('保存失败：')+e.message,true);
     await loadCloseBehavior();
   }
   closeBehaviorBusy=false;select.disabled=false;
@@ -719,38 +776,46 @@ function downloadProxyStatus(text,error){
 async function loadAppSettings(){
   try{
     const s=await call('get_app_settings');
+    languagePreference=s.language||languagePreference;uiLanguage=s.resolved_language||uiLanguage;applyLanguage();
+    const languageSelect=$('language-choice');if(languageSelect)languageSelect.value=languagePreference;
     const value=s&&typeof s.download_proxy==='string'?s.download_proxy:DOWNLOAD_PROXY_DEFAULT;
     const input=$('download-proxy');
     if(input)input.value=value;
     downloadProxyStatus('');
   }catch(e){
-    downloadProxyStatus('读取失败：'+e.message,true);
+    downloadProxyStatus(t('读取失败：')+e.message,true);
   }
+}
+async function saveLanguage(){
+ const choice=$('language-choice');if(!choice)return;const value=choice.value;
+  try{languagePreference=await call('set_language',value);const s=await call('get_app_settings');uiLanguage=s.resolved_language||'en';applyLanguage();render();const status=$('language-status');if(status)status.textContent=t('语言已保存。部分原生菜单和对话框将在重启后更新。')}
+  catch(e){const status=$('language-status');if(status)status.textContent=t('语言设置保存失败')+': '+e.message}
 }
 async function saveDownloadProxy(){
   const input=$('download-proxy');
   if(!input)return;
   const value=input.value.trim();
   if(value&&!/^https?:\/\/\S+/i.test(value)){
-    downloadProxyStatus('代理地址需以 http:// 或 https:// 开头；留空表示直连。',true);
+    downloadProxyStatus(t('代理地址需以 http:// 或 https:// 开头；留空表示直连。'),true);
     return;
   }
   input.disabled=true;
-  downloadProxyStatus('正在保存…');
+  downloadProxyStatus(t('正在保存…'));
   try{
     await call('set_download_proxy',value);
     input.value=value;
-    downloadProxyStatus(value?'已保存：'+value:'已保存：直连下载');
-    toast('核心下载代理已更新');
+    downloadProxyStatus(value?t('已保存：')+value:t('已保存：直连下载'));
+    toast(t('核心下载代理已更新'));
   }catch(e){
-    downloadProxyStatus('保存失败：'+e.message,true);
-    toast('保存失败：'+e.message,true);
+    downloadProxyStatus(t('保存失败：')+e.message,true);
+    toast(t('保存失败：')+e.message,true);
   }
   input.disabled=false;
 }
 
 // ============ 事件绑定 ============
 function bind(){
+  if($('save-language'))$('save-language').onclick=saveLanguage;
   document.querySelectorAll('[data-instance]').forEach(b=>b.onclick=()=>{page='instance';selectInstance(b.dataset.instance)});
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
   if($('nav-settings'))$('nav-settings').onclick=()=>{page='settings';render()};
@@ -761,7 +826,7 @@ function bind(){
   if($('copy'))$('copy').onclick=()=>{const x=inst(current);if(x)copy('http://127.0.0.1:'+x.proxy_port)};
   document.querySelectorAll('.copy-lan').forEach(b=>{
     b.textContent='⧉';
-    b.setAttribute('aria-label','复制局域网 HTTP 代理 URL');
+    b.setAttribute('aria-label',t('复制局域网 HTTP 代理 URL'));
     b.onclick=()=>copy(b.dataset.url);
   });
   if($('allow-lan'))$('allow-lan').onchange=e=>{const x=inst(current);if(x)toggleLan(x.id,e.target.checked)};
@@ -812,6 +877,8 @@ $('err-goto-log').onclick=()=>{$('error-dialog').close();page='instance';tab='�
 
 async function init(){
   try{
+    await loadAppSettings();
+    applyLanguage();
     await refreshInstances();
     coreInfo=await call('core_info');
   }catch(e){toast(e.message,true)}

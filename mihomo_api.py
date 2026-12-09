@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from language_settings import translate as t
+
 import json
 import urllib.error
 import urllib.parse
@@ -23,7 +25,7 @@ class MihomoApi:
         try:
             config = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError) as exc:
-            raise ValueError("读取实例控制凭据失败，请重新导入配置。") from exc
+            raise ValueError(t("读取实例控制凭据失败，请重新导入配置。", "Could not read instance controller credentials. Reimport the configuration.")) from exc
         self.secret = str(config.get("secret", ""))
         self.base_url = f"http://127.0.0.1:{self.instance.controller_port}"
 
@@ -44,20 +46,20 @@ class MihomoApi:
                 detail = exc.read(2048).decode("utf-8", errors="replace").strip()
             except Exception:
                 detail = ""
-            message = f"Mihomo API 返回 HTTP {exc.code}。"
+            message = t("Mihomo API 返回 HTTP {code}。", "Mihomo API returned HTTP {code}.", code=exc.code)
             if detail:
                 message += f" {detail[:300]}"
             raise ValueError(message) from None
         except Exception as exc:
-            raise ValueError("无法连接该实例的 Mihomo API；请确认实例正在运行。") from None
+            raise ValueError(t("无法连接该实例的 Mihomo API；请确认实例正在运行。", "Could not connect to this instance’s Mihomo API. Check that the instance is running.")) from None
         if len(body) > 4 * 1024 * 1024:
-            raise ValueError("Mihomo API 响应超过 4 MB。")
+            raise ValueError(t("Mihomo API 响应超过 4 MB。", "Mihomo API response exceeds 4 MB."))
         if not body:
             return None
         try:
             return json.loads(body.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
-            raise ValueError("Mihomo API 返回了无法解析的数据。") from None
+            raise ValueError(t("Mihomo API 返回了无法解析的数据。", "Mihomo API returned invalid data.")) from None
 
     def proxies(self) -> dict[str, Any]:
         result = self.request("GET", "/proxies") or {}
@@ -113,13 +115,13 @@ class MihomoApi:
             text = str(exc)
             if "HTTP 504" in text:
                 # mihomo 对节点测速超时统一返回 504，正文含具体原因
-                detail = text.split("。", 1)[-1].strip()
-                return {"status": "timeout", "message": detail or "该节点未在时限内返回延迟。"}
+                detail = text.split("。" if "。" in text else ".", 1)[-1].strip()
+                return {"status": "timeout", "message": detail or t("该节点未在时限内返回延迟。", "The node did not return latency within the time limit.")}
             return {"status": "error", "message": text}
         if isinstance(result, dict) and isinstance(result.get("delay"), (int, float)):
             return {"status": "ok", "delay": int(result["delay"])}
         detail = str(result.get("message", "")) if isinstance(result, dict) else ""
-        return {"status": "timeout", "message": detail or "该节点未在时限内返回延迟。"}
+        return {"status": "timeout", "message": detail or t("该节点未在时限内返回延迟。", "The node did not return latency within the time limit.")}
 
     def mode(self) -> str:
         result = self.request("GET", "/configs") or {}
@@ -127,7 +129,7 @@ class MihomoApi:
 
     def set_mode(self, mode: str) -> None:
         if mode not in {"rule", "global", "direct"}:
-            raise ValueError("未知的代理模式。")
+            raise ValueError(t("未知的代理模式。", "Unknown proxy mode."))
         self.request("PATCH", "/configs?force=true", {"mode": mode})
 
     def connections(self) -> list[dict[str, Any]]:

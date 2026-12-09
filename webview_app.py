@@ -25,6 +25,8 @@ from instance_manager import Instance, InstanceManager
 from mihomo_api import MihomoApi
 from tray_runtime import TrayRuntime
 from single_instance import SingleInstance
+from language_settings import FILENAME as LANGUAGE_SETTINGS_FILENAME, load_language, save_language, resolve_language
+from language_settings import _language, translate as t
 
 RESERVED_PORTS = {7890, 9090}
 DELAY_URL = "http://www.gstatic.com/generate_204"
@@ -38,9 +40,23 @@ def resource_path(name: str) -> Path:
     return base / name
 
 
+def native_localization(language: str) -> dict[str, str]:
+    """本机已安装 pywebview 支持的原生文案键，系统文件浏览器按钮由 Windows 提供。"""
+    zh = language == "zh-CN"
+    return {
+        "global.quitConfirmation": "确定退出应用？" if zh else "Quit the application?",
+        "global.ok": "确定" if zh else "OK",
+        "global.quit": "退出" if zh else "Quit",
+        "global.cancel": "取消" if zh else "Cancel",
+        "global.saveFile": "保存文件" if zh else "Save file",
+        "windows.fileFilter.allFiles": "所有文件" if zh else "All files",
+        "windows.fileFilter.otherFiles": "其他文件类型" if zh else "Other file types",
+    }
+
+
 def sanitize_error(message: str) -> str:
     """错误文案不得携带订阅地址/token，统一隐去其中的 URL。"""
-    return _URL_PATTERN.sub("<订阅地址已隐去>", message)
+    return _URL_PATTERN.sub(t("<订阅地址已隐去>", "<subscription URL redacted>"), message)
 
 
 def port_responds(port: int, timeout: float = 1.5) -> bool:
@@ -72,10 +88,15 @@ def api_method(fn: Callable) -> Callable:
 
     @functools.wraps(fn)
     def wrapper(self, *args, **kwargs):
+        manager = getattr(self, "_manager", None)
+        token = _language.set(resolve_language(load_language(manager.data_dir / LANGUAGE_SETTINGS_FILENAME))) if manager else None
         try:
             return {"ok": True, "data": fn(self, *args, **kwargs)}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+        finally:
+            if token is not None:
+                _language.reset(token)
 
     return wrapper
 
@@ -85,17 +106,17 @@ def validate_instance_settings(name: str, proxy_port: int, controller_port: int,
                                used_ports: set[int]) -> str:
     """实例设置校验；返回错误文案，空串表示通过。"""
     if not name:
-        return "请输入实例名称。"
+        return t("请输入实例名称。", "Please enter an instance name.")
     if running and (proxy_port, controller_port) != current_ports:
-        return "实例运行中不可修改端口；请先停止实例再调整端口。"
+        return t("实例运行中不可修改端口；请先停止实例再调整端口。", "Stop the instance before changing its ports.")
     if not (1 <= proxy_port <= 65535 and 1 <= controller_port <= 65535):
-        return "端口必须是 1–65535 的数字。"
+        return t("端口必须是 1–65535 的数字。", "Ports must be numbers from 1 to 65535.")
     if proxy_port == controller_port:
-        return "代理端口与控制端口不能相同。"
+        return t("代理端口与控制端口不能相同。", "Proxy and controller ports must differ.")
     if proxy_port in RESERVED_PORTS or controller_port in RESERVED_PORTS:
-        return "该端口为常见代理保留端口，请换一个。"
+        return t("该端口为常见代理保留端口，请换一个。", "This port is reserved for a common proxy. Choose another port.")
     if proxy_port in used_ports or controller_port in used_ports:
-        return "端口已由其他实例使用，请选择不同端口。"
+        return t("端口已由其他实例使用，请选择不同端口。", "Port already used by another instance. Choose different ports.")
     return ""
 
 
@@ -118,7 +139,7 @@ def config_ports_match(instances_dir: Path, instance_id: str,
 def copy_to_clipboard(text: str) -> None:
     """Windows 剪贴板写入（CF_UNICODETEXT），不依赖 Tk。"""
     if sys.platform != "win32":
-        raise ValueError("复制到剪贴板只支持 Windows。")
+        raise ValueError(t("复制到剪贴板只支持 Windows。", "Copying to the clipboard is only supported on Windows."))
     import ctypes
     from ctypes import wintypes
 
@@ -154,31 +175,31 @@ def copy_to_clipboard(text: str) -> None:
     owner = user32.CreateWindowExW(0, "STATIC", "MihomoClipboard", 0,
                                   0, 0, 0, 0, None, None, None, None)
     if not owner:
-        raise ValueError("无法创建剪贴板窗口。")
+        raise ValueError(t("无法创建剪贴板窗口。", "Could not create the clipboard window."))
     for attempt in range(10):
         if user32.OpenClipboard(owner):
             break
         time.sleep(0.03)
     else:
         user32.DestroyWindow(owner)
-        raise ValueError("剪贴板暂不可用，请稍后重试。")
+        raise ValueError(t("剪贴板暂不可用，请稍后重试。", "Clipboard temporarily unavailable. Try again later."))
     try:
         user32.EmptyClipboard()
         data = text.encode("utf-16-le") + b"\x00\x00"
         handle = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
         if not handle:
-            raise ValueError("剪贴板内存分配失败。")
+            raise ValueError(t("剪贴板内存分配失败。", "Could not allocate clipboard memory."))
         pointer = kernel32.GlobalLock(handle)
         if not pointer:
             kernel32.GlobalFree(handle)
-            raise ValueError("剪贴板内存锁定失败。")
+            raise ValueError(t("剪贴板内存锁定失败。", "Could not lock clipboard memory."))
         try:
             ctypes.memmove(pointer, data, len(data))
         finally:
             kernel32.GlobalUnlock(handle)
         if not user32.SetClipboardData(CF_UNICODETEXT, handle):
             kernel32.GlobalFree(handle)
-            raise ValueError("写入剪贴板失败。")
+            raise ValueError(t("写入剪贴板失败。", "Could not write to the clipboard."))
     finally:
         user32.CloseClipboard()
         user32.DestroyWindow(owner)
@@ -187,7 +208,7 @@ def copy_to_clipboard(text: str) -> None:
 def read_clipboard_text() -> str:
     """读取 Windows 剪贴板文本（CF_UNICODETEXT）；非文本内容返回空串。"""
     if sys.platform != "win32":
-        raise ValueError("读取剪贴板只支持 Windows。")
+        raise ValueError(t("读取剪贴板只支持 Windows。", "Reading the clipboard is only supported on Windows."))
     import ctypes
     from ctypes import wintypes
 
@@ -209,7 +230,7 @@ def read_clipboard_text() -> str:
             break
         time.sleep(0.03)
     else:
-        raise ValueError("剪贴板暂不可用，请稍后重试。")
+        raise ValueError(t("剪贴板暂不可用，请稍后重试。", "Clipboard temporarily unavailable. Try again later."))
     try:
         handle = user32.GetClipboardData(CF_UNICODETEXT)
         if not handle:
@@ -258,7 +279,7 @@ class Bridge:
             "id": instance.id,
             "name": instance.name,
             "source_type": instance.source_type,
-            "source_label": Path(instance.source).name if instance.source_type == "file" else "远程订阅",
+            "source_label": Path(instance.source).name if instance.source_type == "file" else t("远程订阅", "Remote subscription"),
             "proxy_port": instance.proxy_port,
             "controller_port": instance.controller_port,
             "allow_lan": instance.allow_lan,
@@ -274,7 +295,7 @@ class Bridge:
     @api_method
     def set_instance_lan(self, instance_id: str, enabled: bool) -> dict[str, Any]:
         if not isinstance(enabled, bool):
-            raise ValueError("局域网开关必须是布尔值。")
+            raise ValueError(t("局域网开关必须是布尔值。", "LAN access must be a boolean."))
         instance = self._manager.get(instance_id)
         old = instance.allow_lan
         config_path = self._manager.instances_dir / instance_id / "config.yaml"
@@ -292,7 +313,7 @@ class Bridge:
                 api.set_lan(bool(enabled))
                 actual = api.request("GET", "/configs") or {}
                 if actual.get("allow-lan") is not bool(enabled) or actual.get("bind-address") != ("*" if enabled else "127.0.0.1") or not port_responds(instance.proxy_port):
-                    raise ValueError("Mihomo 未确认局域网监听状态变更。")
+                    raise ValueError(t("Mihomo 未确认局域网监听状态变更。", "Mihomo did not confirm the LAN listening change."))
             self._mutate(instance_id, allow_lan=bool(enabled))
         except Exception:
             config_path.write_bytes(original)
@@ -304,7 +325,7 @@ class Bridge:
             raise
         addresses = lan_ipv4_addresses()
         return {"allow_lan": bool(enabled), "lan_ipv4": addresses,
-                "message": "" if addresses else "未找到可用的局域网 IPv4 地址。"}
+                "message": "" if addresses else t("未找到可用的局域网 IPv4 地址。", "No usable LAN IPv4 address found.")}
 
     @api_method
     def create_instance(self, name: str, source_type: str, source: str,
@@ -316,26 +337,25 @@ class Bridge:
             raise ValueError(sanitize_error(str(exc))) from exc
         return self._serialize(instance)
 
-    def delete_instance(self, instance_id: str) -> dict:
-        try:
-            self._manager.delete(instance_id)
-            self._last_error.pop(instance_id, None)
-            return {"ok": True, "data": True}
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+    @api_method
+    def delete_instance(self, instance_id: str) -> bool:
+        self._manager.delete(instance_id)
+        self._last_error.pop(instance_id, None)
+        return True
 
+    @api_method
     def start_instance(self, instance_id: str) -> dict:
         """启动实例；失败时记录错误供错误提示条与对话框使用。"""
         try:
             core = self._manager.core_path()
             if not core.is_file():
-                raise ValueError("尚未找到 Mihomo 核心，请先下载或选择核心文件")
+                raise ValueError(t("尚未找到 Mihomo 核心，请先下载或选择核心文件", "Mihomo core not found. Download or select a core file first."))
             self._manager.start(instance_id, core)
         except Exception as exc:
             self._last_error[instance_id] = str(exc)
-            return {"ok": False, "error": str(exc)}
+            raise
         self._last_error.pop(instance_id, None)
-        return {"ok": True, "data": self._serialize(self._manager.get(instance_id))}
+        return self._serialize(self._manager.get(instance_id))
 
     @api_method
     def stop_instance(self, instance_id: str) -> dict[str, Any]:
@@ -453,7 +473,7 @@ class Bridge:
         绝不因不合法订阅打断已运行的代理。错误文案统一隐去订阅地址。
         """
         if instance_id in self._updating:
-            raise ValueError("订阅正在更新中。")
+            raise ValueError(t("订阅正在更新中。", "Subscription update already in progress."))
         self._updating.add(instance_id)
         try:
             if self._manager.is_running(instance_id):
@@ -468,7 +488,7 @@ class Bridge:
     def _update_running(self, instance_id: str) -> dict[str, Any]:
         core = self._manager.core_path()
         if not core.is_file():
-            raise ValueError("尚未找到 Mihomo 核心，无法校验新订阅。")
+            raise ValueError(t("尚未找到 Mihomo 核心，无法校验新订阅。", "Mihomo core not found. Cannot validate the new subscription."))
         api = self._api_for(instance_id)
         selections = api.group_selections()
         previous = self._manager.get(instance_id)
@@ -505,26 +525,26 @@ class Bridge:
         try:
             expected = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError) as exc:
-            raise ValueError(f"热加载后无法读取配置文件：{exc}") from exc
+            raise ValueError(t("热加载后无法读取配置文件：{exc}", "Could not read configuration after hot reload: {exc}", exc=exc)) from exc
         if not isinstance(expected, dict):
-            raise ValueError("热加载后配置文件格式无效。")
+            raise ValueError(t("热加载后配置文件格式无效。", "Invalid configuration format after hot reload."))
         runtime = api.request("GET", "/configs", timeout=8)
         if not isinstance(runtime, dict):
-            raise ValueError("热加载后控制器未返回运行配置。")
+            raise ValueError(t("热加载后控制器未返回运行配置。", "Controller returned no running configuration after hot reload."))
         mismatches: list[str] = []
         expected_mixed = expected.get("mixed-port", instance.proxy_port)
         if runtime.get("mixed-port") != expected_mixed:
-            mismatches.append(f"mixed-port 期望 {expected_mixed}，实际 {runtime.get('mixed-port')}")
+            mismatches.append(t("mixed-port 期望 {expected_mixed}，实际 {actual}", "mixed-port expected {expected_mixed}, got {actual}", expected_mixed=expected_mixed, actual=runtime.get('mixed-port')))
         for key in ("allow-lan", "bind-address", "external-controller"):
             if key in expected and key in runtime and runtime[key] != expected[key]:
-                mismatches.append(f"{key} 期望 {expected[key]}，实际 {runtime[key]}")
+                mismatches.append(t("{key} 期望 {wanted}，实际 {actual}", "{key} expected {wanted}, got {actual}", key=key, wanted=expected[key], actual=runtime[key]))
         if "mode" in expected:
             if str(runtime.get("mode", "")).lower() != str(expected["mode"]).lower():
-                mismatches.append(f"mode 期望 {expected['mode']}，实际 {runtime.get('mode')}")
+                mismatches.append(t("mode 期望 {wanted}，实际 {actual}", "mode expected {wanted}, got {actual}", wanted=expected['mode'], actual=runtime.get('mode')))
         if mismatches:
-            raise ValueError("热加载后运行配置未应用新配置：" + "；".join(mismatches))
+            raise ValueError(t("热加载后运行配置未应用新配置：", "Running configuration does not match the new configuration after hot reload: ") + "；".join(mismatches))
         if not port_responds(instance.proxy_port):
-            raise ValueError("热加载后代理端口不再监听。")
+            raise ValueError(t("热加载后代理端口不再监听。", "Proxy port is no longer listening after hot reload."))
 
     def _rollback_reload(self, api: MihomoApi, instance: Instance, previous: Instance,
                          config_path: Path, backup: Path, selections: dict[str, str],
@@ -535,19 +555,20 @@ class Bridge:
             self._manager.rollback_candidate(previous, backup)
         except Exception as restore_exc:
             raise ValueError(
-                f"热加载新配置失败，且恢复旧配置文件失败，请勿关闭实例并手动检查配置目录：{restore_exc}；"
-                f"热加载失败原因：{detail}") from exc
-        note = "进程仍在运行原配置，代理服务未中断。"
+                t("热加载新配置失败，且恢复旧配置文件失败，请勿关闭实例并手动检查配置目录：{restore_exc}；热加载失败原因：{detail}",
+                  "Hot reload failed and the old configuration could not be restored. Do not close the instance; inspect its configuration folder manually: {restore_exc}; hot reload error: {detail}",
+                  restore_exc=restore_exc, detail=detail)) from exc
+        note = t("进程仍在运行原配置，代理服务未中断。", "The process is still using the original configuration; proxy service was not interrupted.")
         try:
             api.reload_config(config_path)
             api.apply_selections(selections)
             self._verify_reload(api, previous)
         except Exception:
             if port_responds(instance.proxy_port) and self._controller_alive(api):
-                note = "已恢复磁盘配置，进程仍在服务原配置。"
+                note = t("已恢复磁盘配置，进程仍在服务原配置。", "Disk configuration restored; the process is still serving the original configuration.")
             else:
-                note = "代理端口已失去服务，请手动重启该实例。"
-        raise ValueError(f"热加载新配置失败，已恢复原配置（{note}）：{detail}") from exc
+                note = t("代理端口已失去服务，请手动重启该实例。", "The proxy port is no longer serving. Restart this instance manually.")
+        raise ValueError(t("热加载新配置失败，已恢复原配置（{note}）：{detail}", "Hot reload failed; original configuration restored ({note}): {detail}", note=note, detail=detail)) from exc
 
     def _controller_alive(self, api: MihomoApi) -> bool:
         try:
@@ -563,13 +584,13 @@ class Bridge:
     @api_method
     def get_close_behavior(self) -> str:
         if self._tray is None:
-            raise ValueError("系统托盘尚未就绪。")
+            raise ValueError(t("系统托盘尚未就绪。", "System tray is not ready."))
         return self._tray.get_close_behavior()
 
     @api_method
     def set_close_behavior(self, behavior: str) -> str:
         if self._tray is None:
-            raise ValueError("系统托盘尚未就绪。")
+            raise ValueError(t("系统托盘尚未就绪。", "System tray is not ready."))
         return self._tray.set_close_behavior(behavior)
 
     # ---------- 实例设置 ----------
@@ -597,10 +618,10 @@ class Bridge:
                              controller_port=instance.controller_port)
                 if config_ports_match(self._manager.instances_dir, instance_id,
                                       proxy_port, controller_port):
-                    hint = "配置文件已按新端口写入，清单端口已还原；请重新打开实例设置再保存一次以恢复一致。"
+                    hint = t("配置文件已按新端口写入，清单端口已还原；请重新打开实例设置再保存一次以恢复一致。", "Configuration contains the new ports, but catalog ports were restored. Reopen instance settings and save again to restore consistency.")
                 else:
-                    hint = "配置文件未写入，端口设置保持原样。"
-                raise ValueError(f"写入配置失败，端口设置已还原：{exc}（{hint}）")
+                    hint = t("配置文件未写入，端口设置保持原样。", "Configuration was not written; port settings are unchanged.")
+                raise ValueError(t("写入配置失败，端口设置已还原：{exc}（{hint}）", "Could not write configuration; port settings restored: {exc} ({hint})", exc=exc, hint=hint))
         if name != instance.name:
             self._mutate(instance_id, name=name)
         return self._serialize(self._manager.get(instance_id))
@@ -614,7 +635,7 @@ class Bridge:
                     setattr(row, key, value)
                 self._manager._save(items)
                 return
-        raise ValueError("找不到该实例。")
+        raise ValueError(t("找不到该实例。", "Instance not found."))
 
     # ---------- 核心管理 ----------
 
@@ -625,7 +646,14 @@ class Bridge:
 
     @api_method
     def get_app_settings(self) -> dict[str, str]:
-        return {"download_proxy": self._manager.get_download_proxy()}
+        preference = load_language(self._manager.data_dir / LANGUAGE_SETTINGS_FILENAME)
+        return {"download_proxy": self._manager.get_download_proxy(),
+                "language": preference,
+                "resolved_language": resolve_language(preference)}
+
+    @api_method
+    def set_language(self, value: str) -> str:
+        return save_language(self._manager.data_dir / LANGUAGE_SETTINGS_FILENAME, value)
 
     @api_method
     def set_download_proxy(self, value: str) -> str:
@@ -636,7 +664,7 @@ class Bridge:
         folder = self._manager.core_dir
         folder.mkdir(parents=True, exist_ok=True)
         if sys.platform != "win32":
-            raise ValueError("打开核心目录只支持 Windows。")
+            raise ValueError(t("打开核心目录只支持 Windows。", "Opening the core folder is only supported on Windows."))
         import subprocess
         subprocess.Popen(["explorer.exe", str(folder)])
         return True
@@ -650,8 +678,8 @@ class Bridge:
     @api_method
     def choose_core_file(self) -> str:
         result = self._window.create_file_dialog(
-            webview.FileDialog.OPEN, allow_multiple=False,
-            file_types=("Windows 程序 (*.exe)", "所有文件 (*.*)"))
+            webview.OPEN_DIALOG, allow_multiple=False,
+            file_types=(t("Windows 程序 (*.exe)", "Windows programs (*.exe)"), t("所有文件 (*.*)", "All files (*.*)")))
         return result[0] if result else ""
 
     @api_method
@@ -669,12 +697,13 @@ class Bridge:
     @api_method
     def choose_yaml_file(self) -> str:
         result = self._window.create_file_dialog(
-            webview.FileDialog.OPEN, allow_multiple=False,
-            file_types=("YAML 文件 (*.yaml;*.yml)", "所有文件 (*.*)"))
+            webview.OPEN_DIALOG, allow_multiple=False,
+            file_types=(t("YAML 文件 (*.yaml;*.yml)", "YAML files (*.yaml;*.yml)"), t("所有文件 (*.*)", "All files (*.*)")))
         return result[0] if result else ""
 
 
 def main() -> None:
+    _language.set(resolve_language("auto"))
     guard = SingleInstance()
     if not guard.is_primary:
         try:
@@ -690,20 +719,24 @@ def main() -> None:
 
 def _run_window(guard: SingleInstance) -> None:
     manager = InstanceManager()
+    preference = load_language(manager.data_dir / LANGUAGE_SETTINGS_FILENAME)
+    language = resolve_language(preference)
+    _language.set(language)
     bridge = Bridge(manager)
     window = webview.create_window(
-        "Mihomo 实例管理器",
+        "Mihomo Multi-Instance Manager" if language == "en" else "Mihomo 多实例管理器",
         url=resource_path("ui-preview.html").as_uri(),
         js_api=bridge,
         width=1280, height=900, min_size=(1060, 680),
     )
     bridge._window = window
-    tray = TrayRuntime(manager, window)
+    tray = TrayRuntime(manager, window, language=language)
     bridge._tray = tray
     window.events.closing += tray.on_closing
     try:
         tray.start()
         webview.start(lambda: guard.listen(tray.show_window),
+                      localization=native_localization(language),
                       private_mode=False, storage_path=str(manager.data_dir / "webview"))
     finally:
         tray.stop()

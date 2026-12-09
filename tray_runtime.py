@@ -35,6 +35,9 @@
 
 from __future__ import annotations
 
+from language_settings import translate as t
+from language_settings import resolve_language
+
 import json
 import sys
 import threading
@@ -139,10 +142,12 @@ class TrayRuntime:
         window: Any,
         *,
         settings_path: Path | None = None,
+        language: str = "auto",
         icon_path: Path | None = None,
         icon_factory: Callable[[], Any] | None = None,
     ) -> None:
         self._manager = manager
+        self._language = resolve_language(language)
         self._window = window
         base = Path(getattr(manager, "data_dir", Path.cwd()))
         self._settings_path = Path(settings_path) if settings_path else base / SETTINGS_FILENAME
@@ -181,7 +186,7 @@ class TrayRuntime:
     def set_close_action(self, action: str) -> str:
         """切换关闭行为并立即落盘；返回归一化后的值。"""
         if action not in CLOSE_ACTIONS:
-            raise ValueError("关闭行为只能是 quit 或 minimize。")
+            raise ValueError(t("关闭行为只能是 quit 或 minimize。", "Close action must be quit or minimize."))
         self._save_close_action(action)
         self._close_action = action
         return action
@@ -199,7 +204,7 @@ class TrayRuntime:
         """接收前端 ``exit`` / ``tray``，落盘为 ``quit`` / ``minimize``。"""
         action = BEHAVIOR_TO_ACTION.get(behavior)
         if action is None:
-            raise ValueError("关闭行为只能是 exit 或 tray。")
+            raise ValueError(t("关闭行为只能是 exit 或 tray。", "Close behavior must be exit or tray."))
         self.set_close_action(action)
         return behavior
 
@@ -291,10 +296,11 @@ class TrayRuntime:
         else:
             image = build_icon_image(256)
         menu = pystray.Menu(
-            pystray.MenuItem("显示窗口", self._on_show, default=True),
-            pystray.MenuItem("退出", self._on_quit),
+            pystray.MenuItem("Show window" if self._language == "en" else "显示窗口", self._on_show, default=True),
+            pystray.MenuItem("Exit" if self._language == "en" else "退出", self._on_quit),
         )
-        return pystray.Icon("mihomo-instance-manager", image, "Mihomo 实例管理器", menu)
+        title = "Mihomo Multi-Instance Manager"
+        return pystray.Icon("mihomo-instance-manager", image, title, menu)
 
     def _tray_ready(self) -> bool:
         return self._icon is not None and self._icon_started
