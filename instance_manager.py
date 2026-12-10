@@ -14,7 +14,7 @@ import sys
 import tempfile
 import zipfile
 import urllib.request
-import urllib.parse
+from urllib.parse import urlsplit
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -169,18 +169,21 @@ class InstanceManager:
     def _fetch_url(url: str, user_agent: str = DEFAULT_USER_AGENT,
                    proxies: tuple[str | None, ...] = (None, DEFAULT_DOWNLOAD_PROXY)) -> bytes:
         """抓取订阅内容：先直连，失败后自动经本机代理（默认 127.0.0.1:7890）重试。"""
-        parsed_url = urllib.parse.urlsplit(url)
-        if parsed_url.scheme.lower() not in {"http", "https"} or not parsed_url.hostname:
-            raise ValueError(t("订阅地址必须是包含有效主机名的 HTTP 或 HTTPS URL。", "Subscription URL must be an HTTP or HTTPS URL with a valid hostname."))
+        parsed_url = urlsplit(url)
+        if parsed_url.scheme not in {"http", "https"} or not parsed_url.hostname:
+            raise ValueError(t("订阅地址必须是包含有效主机名的 HTTP 或 HTTPS URL。",
+                               "Subscription URL must be an HTTP or HTTPS URL with a valid hostname."))
         last_error: Exception | None = None
         for proxy in proxies:
             request = urllib.request.Request(url, headers={"User-Agent": user_agent.strip() or DEFAULT_USER_AGENT, "Accept": "*/*"})
             opener = _build_opener(proxy)
             try:
                 with opener.open(request, timeout=30) as response:
-                    final_url = urllib.parse.urlsplit(response.geturl())
-                    if final_url.scheme.lower() not in {"http", "https"} or not final_url.hostname or (parsed_url.scheme.lower() == "https" and final_url.scheme.lower() != "https"):
-                        raise ValueError(t("订阅重定向到了不安全或无效的地址，已拒绝下载。", "Subscription redirected to an insecure or invalid URL; download refused."))
+                    final_url = urlsplit(response.geturl())
+                    if (final_url.scheme not in {"http", "https"} or not final_url.hostname
+                            or (parsed_url.scheme == "https" and final_url.scheme != "https")):
+                        raise ValueError(t("订阅重定向到了不安全或无效的地址，已拒绝下载。",
+                                           "Subscription redirected to an insecure or invalid URL; download refused."))
                     raw = response.read(MAX_CONFIG_BYTES + 1)
             except Exception as exc:  # noqa: BLE001
                 last_error = exc

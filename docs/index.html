@@ -41,7 +41,7 @@
       </section>
       <section id="features" aria-labelledby="features-title">
         <div class="section-heading"><span class="section-number">02</span><h2 id="features-title">为多个实例集中管理</h2></div>
-        <div class="feature-list"><article><h3>实例与订阅</h3><p>并行运行多个 Mihomo 核心进程，每个实例使用自己的订阅、配置、代理端口和控制端口。支持 HTTPS Mihomo / Clash YAML 订阅、本地 YAML 和 YAML 节点列表。</p></article><article><h3>节点与策略</h3><p>查看策略组、选择节点、测试延迟，切换规则、全局与直连模式。运行中更新配置时先校验再热加载，失败时尝试恢复原配置与节点选择。</p></article><article><h3>运行与维护</h3><p>查看连接、累计流量、只读规则与日志，关闭连接；管理核心、下载代理和托盘关闭行为。代理端口默认仅供本机访问，可按实例开启局域网访问。</p></article></div>
+        <div class="feature-list"><article><h3>实例与订阅</h3><p>并行运行多个 Mihomo 核心进程，每个实例使用自己的订阅、配置、代理端口和控制端口。支持 HTTP 或 HTTPS Mihomo / Clash YAML 订阅；HTTP 未加密，仅应在可信网络中使用。本地 YAML 和 YAML 节点列表也可导入。</p></article><article><h3>节点与策略</h3><p>查看策略组、选择节点、测试延迟，切换规则、全局与直连模式。运行中更新配置时先校验再热加载，失败时尝试恢复原配置与节点选择。</p></article><article><h3>运行与维护</h3><p>查看连接、累计流量、只读规则与日志，关闭连接；管理核心、下载代理和托盘关闭行为。代理端口默认仅供本机访问，可按实例开启局域网访问。</p></article></div>
       </section>
       <section id="boundaries" aria-labelledby="boundaries-title">
         <div class="section-heading"><span class="section-number">03</span><h2 id="boundaries-title">先确认它适合你的用法</h2></div>
@@ -49,7 +49,7 @@
       </section>
       <section id="quick-start" aria-labelledby="quick-start-title">
         <div class="section-heading"><span class="section-number">04</span><h2 id="quick-start-title">从第一个实例开始</h2></div>
-        <ol class="steps"><li><h3>解压并运行</h3><p>保留 EXE 与 <code>_internal/</code>，运行 <code>MihomoInstanceManager.exe</code>。首次运行会在 EXE 同级创建所需的 <code>data/</code> 目录。</p></li><li><h3>添加订阅</h3><p>新建实例，填写 HTTPS 订阅地址或导入本地 YAML。默认从 <code>17891</code> 起递增分配代理端口，也可手动修改；代理端口和控制端口应互不冲突。</p></li><li><h3>启动并选择节点</h3><p>启动实例，在代理页选择策略组与节点。自动策略组由 Mihomo 决定出口；需要手动切换时使用 <code>select</code> 组。</p></li><li><h3>连接目标应用</h3><p>在应用代理设置中填写主机 <code>127.0.0.1</code>、端口 <code>17891</code>，并按应用要求选择 HTTP 或 SOCKS5。两种协议共用该实例的 mixed port。</p></li></ol>
+        <ol class="steps"><li><h3>解压并运行</h3><p>保留 EXE 与 <code>_internal/</code>，运行 <code>MihomoInstanceManager.exe</code>。首次运行会在 EXE 同级创建所需的 <code>data/</code> 目录。</p></li><li><h3>添加订阅</h3><p>新建实例，填写 HTTP 或 HTTPS 订阅地址（HTTP 未加密，仅应在可信网络中使用）或导入本地 YAML。默认从 <code>17891</code> 起递增分配代理端口，也可手动修改；代理端口和控制端口应互不冲突。</p></li><li><h3>启动并选择节点</h3><p>启动实例，在代理页选择策略组与节点。自动策略组由 Mihomo 决定出口；需要手动切换时使用 <code>select</code> 组。</p></li><li><h3>连接目标应用</h3><p>在应用代理设置中填写主机 <code>127.0.0.1</code>、端口 <code>17891</code>，并按应用要求选择 HTTP 或 SOCKS5。两种协议共用该实例的 mixed port。</p></li></ol>
         <div class="code-example"><p>应用支持代理 URL 时，可使用以下地址（示例）</p><pre><code>http://127.0.0.1:17891
 socks5://127.0.0.1:17891</code></pre></div>
       </section>
@@ -62,7 +62,7 @@ socks5://127.0.0.1:17891</code></pre></div>
       <section id="faq" aria-labelledby="faq-title">
         <div class="section-heading"><span class="section-number">06</span><h2 id="faq-title">常见问题</h2></div>
         <details><summary>关闭窗口后，实例还在运行吗？</summary><p>选择“退出应用”会停止当前管理器进程启动且仍在跟踪的实例；选择“隐藏到托盘”则保留运行，从托盘菜单退出才会停止。强制结束、崩溃或其他进程遗留的实例不保证能自动清理。</p></details>
-        <details><summary>为什么导入订阅失败？</summary><p>请确认使用 HTTPS Mihomo / Clash YAML 或 YAML 节点列表。暂不支持 Base64 / V2Ray URI 分享链接列表，也不支持额外的 <code>listeners</code>。空内容或格式不符时，请检查服务商返回的格式和 User-Agent。</p></details>
+        <details><summary>为什么导入订阅失败？</summary><p>请确认使用 HTTP 或 HTTPS Mihomo / Clash YAML（HTTP 未加密，仅应在可信网络中使用）或 YAML 节点列表。暂不支持 Base64 / V2Ray URI 分享链接列表，也不支持额外的 <code>listeners</code>。空内容或格式不符时，请检查服务商返回的格式和 User-Agent。</p></details>
         <details><summary>端口冲突或应用连不上，先检查什么？</summary><p>确认实例已启动、应用中的端口与实例一致，且没有被其他实例或客户端占用。检查节点、日志与防火墙。HTTP 和 SOCKS5 使用同一个 mixed port，不能填写控制端口。</p></details>
         <details><summary>局域网里的设备可以使用吗？</summary><p>可以按实例开启局域网访问，并使用运行管理器的电脑的局域网地址。开启前确认网络可信并检查防火墙；开关不会自动修改防火墙，控制 API 始终仅监听 <code>127.0.0.1</code>。</p></details>
         <details><summary>核心下载失败怎么办？</summary><p>在全局设置检查下载代理，默认地址为 <code>http://127.0.0.1:7890</code>。可指定已运行的本机代理或显式直连；若依赖的代理未启动，下载会失败。手动更换核心前请停止实例。</p></details>

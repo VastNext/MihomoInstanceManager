@@ -365,11 +365,15 @@ class StoppedInstanceUpdateTests(unittest.TestCase):
 
 
 class FetchSubscriptionUrlTests(unittest.TestCase):
-    def test_allows_http_subscription_and_https_final_url(self):
-        response = SimpleNamespace(geturl=lambda: "https://fe-nas:8791/sub", read=lambda n: b"yaml")
-        with patch("instance_manager._build_opener") as opener:
-            opener.return_value.open.return_value.__enter__.return_value = response
-            self.assertEqual(InstanceManager._fetch_url("http://fe-nas:8791/sub", proxies=(None,)), b"yaml")
+    def test_allows_http_and_https_subscription_final_urls(self):
+        for source, final in (("http://fe-nas:8791/sub", "http://fe-nas:8791/sub"),
+                              ("http://fe-nas:8791/sub", "https://fe-nas:8791/sub"),
+                              ("https://fe-nas:8791/sub", "https://fe-nas:8791/sub")):
+            with self.subTest(source=source, final=final):
+                response = SimpleNamespace(geturl=lambda: final, read=lambda n: b"yaml")
+                with patch("instance_manager._build_opener") as opener:
+                    opener.return_value.open.return_value.__enter__.return_value = response
+                    self.assertEqual(InstanceManager._fetch_url(source, proxies=(None,)), b"yaml")
 
     def test_rejects_invalid_subscription_schemes(self):
         for url in ("file:///tmp/sub", "ftp://fe-nas/sub", "http:///sub", "https:///sub"):
