@@ -28,7 +28,7 @@ This is an independent implementation, not an official Clash Verge Rev release o
 ## Features
 
 - **Multiple concurrent instances** with separately managed configurations, ports and core processes. They share the host's network and computing resources; they are not security sandboxes.
-- **Subscriptions and configurations** from HTTPS Mihomo / Clash YAML subscriptions, local YAML files or YAML node lists. Running instances support candidate validation and hot reload, with attempted rollback of configuration and node selections on failure.
+- **Subscriptions and configurations** from HTTP or HTTPS Mihomo / Clash YAML subscriptions (HTTP is unencrypted), local YAML files or YAML node lists. Running instances support candidate validation and hot reload, with attempted rollback of configuration and node selections on failure.
 - **Proxy strategies** in subscription declaration order, with manual node selection and rule, global and direct modes.
 - **Latency testing** with clickable per-node retests, concurrent group testing, progress and separate success, timeout and error states.
 - **Runtime information** including connection counts, accumulated traffic, active connections, read-only rules and per-instance logs. Close individual connections or all connections.

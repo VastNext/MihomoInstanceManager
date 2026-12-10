@@ -364,6 +364,26 @@ class StoppedInstanceUpdateTests(unittest.TestCase):
                          [p.name for p in (self.base / "instances" / "one").iterdir()])
 
 
+class FetchSubscriptionUrlTests(unittest.TestCase):
+    def test_allows_http_subscription_and_https_final_url(self):
+        response = SimpleNamespace(geturl=lambda: "https://fe-nas:8791/sub", read=lambda n: b"yaml")
+        with patch("instance_manager._build_opener") as opener:
+            opener.return_value.open.return_value.__enter__.return_value = response
+            self.assertEqual(InstanceManager._fetch_url("http://fe-nas:8791/sub", proxies=(None,)), b"yaml")
+
+    def test_rejects_invalid_subscription_schemes(self):
+        for url in ("file:///tmp/sub", "ftp://fe-nas/sub", "http:///sub", "https:///sub"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                InstanceManager._fetch_url(url)
+
+    def test_rejects_https_subscription_downgrade(self):
+        response = SimpleNamespace(geturl=lambda: "http://fe-nas:8791/sub", read=lambda n: b"yaml")
+        with patch("instance_manager._build_opener") as opener:
+            opener.return_value.open.return_value.__enter__.return_value = response
+            with self.assertRaises(ValueError):
+                InstanceManager._fetch_url("https://fe-nas:8791/sub", proxies=(None,))
+
+
 class ValidateCandidateTests(unittest.TestCase):
     """validate_candidate 直接测试：使用真实 .cmd 桩核心，验证 -t -f 调用与退出码处理。"""
 
