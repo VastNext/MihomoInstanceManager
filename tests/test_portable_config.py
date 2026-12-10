@@ -53,7 +53,7 @@ class DataDirectoryTests(unittest.TestCase):
         with patch.object(sys, "frozen", True, create=True), \
                 patch.object(sys, "executable", str(exe)), \
                 patch.object(sys, "_MEIPASS", str(meipass), create=True):
-            self.assertEqual(default_data_dir(), exe.parent / "data")
+            self.assertEqual(default_data_dir(), exe.resolve().parent / "data")
 
     def test_explicit_data_dir_wins(self):
         self.assertEqual(resolve_data_dir(self.base), self.base)

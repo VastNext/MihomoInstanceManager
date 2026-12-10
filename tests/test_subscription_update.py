@@ -166,6 +166,7 @@ class SubscriptionUpdateTests(unittest.TestCase):
             runtime_config={"mode": "rule", "mixed-port": self.proxy_port,
                             "allow-lan": False, "bind-address": "127.0.0.1"})
         self.bridge = Bridge(self.manager)
+        self.bridge.set_language('zh-CN')
         self.bridge._manager._processes["one"] = SimpleNamespace(poll=lambda: None)
         self.proxy_sock = socket.socket()
         self.proxy_sock.bind(("127.0.0.1", self.proxy_port))
@@ -351,6 +352,7 @@ class StoppedInstanceUpdateTests(unittest.TestCase):
         self.config_path = inst_dir / "config.yaml"
         self.config_path.write_text(minimal_yaml(["旧节点A"]), encoding="utf-8")
         self.bridge = Bridge(self.manager)
+        self.bridge.set_language('zh-CN')
 
     def tearDown(self):
         self.temp.cleanup()
