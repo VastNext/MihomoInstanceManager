@@ -1,0 +1,9 @@
+[
+  {
+    "stepTitle": "统一网关设置",
+    "items": [
+      {"type":"text","field":"wizard_gateway_uid","label":"网关进程 UID（不是登录用户 UID）","rules":[{"required":true,"message":"请输入已核实的网关进程 UID"}]},
+      {"type":"text","field":"wizard_origin","label":"可信管理页 Origin（单个来源或 JSON 字符串列表，不含路径）","rules":[{"required":true,"message":"请输入可信管理页 Origin 或 JSON 列表"}]}
+    ]
+  }
+]

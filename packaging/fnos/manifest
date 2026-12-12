@@ -1,0 +1,12 @@
+appname=mihomo-multi-manager
+version=0.2.4
+display_name=Mihomo 多实例管理器
+desc=原生 Mihomo 多实例管理器调试版
+source=thirdparty
+platform=x86
+maintainer=MihomoInstanceManager
+desktop_uidir=ui
+desktop_applaunchname=mihomo-multi-manager.main
+ctl_stop=true
+checkport=false
+disable_authorization_path=true

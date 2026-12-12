@@ -1,0 +1,17 @@
+{
+  ".url": {
+    "mihomo-multi-manager.main": {
+      "title": "Mihomo 多实例管理器",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/mihomo-multi-manager",
+      "gatewaySocket": "app.sock",
+      "url": "/app/mihomo-multi-manager",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      }
+    }
+  }
+}

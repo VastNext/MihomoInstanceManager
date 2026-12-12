@@ -60,13 +60,14 @@ class Instance:
 
 
 class InstanceManager:
-    def __init__(self, data_dir: Path | None = None) -> None:
+    def __init__(self, data_dir: Path | None = None, *, core_path: Path | None = None) -> None:
         base = ensure_writable_dir(resolve_data_dir(data_dir))
         self.data_dir = base
         self.instances_dir = base / "instances"
         self.catalog_path = base / "instances.json"
         self.core_path_file = base / "core-path.txt"
         self.core_dir = base / "core"
+        self._injected_core_path = core_path.resolve() if core_path is not None else None
         self.proxy_settings_path = base / PROXY_SETTINGS_FILENAME
         self.core_dir.mkdir(parents=True, exist_ok=True)
         self.instances_dir.mkdir(parents=True, exist_ok=True)
@@ -507,7 +508,7 @@ class InstanceManager:
 
     def core_path(self) -> Path:
         # 绿色版搬迁目录后不能继续引用旧电脑/旧 C 盘的绝对路径。
-        return self.core_dir / DEFAULT_CORE_NAME
+        return self._injected_core_path or self.core_dir / DEFAULT_CORE_NAME
 
     def import_core(self, source: Path) -> Path:
         """将用户选择的核心复制进绿色版数据目录，不保留外部绝对路径。"""

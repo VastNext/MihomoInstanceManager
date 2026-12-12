@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+umask 077
+fail() {
+    printf '%s\n' "$1" >&2
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$1" > "$TRIM_TEMP_LOGFILE"
+    fi
+    exit 1
+}
+[ -n "${TRIM_APPDEST:-}" ] || fail '缺少 TRIM_APPDEST。'
+[ -x /usr/bin/python3 ] || fail '缺少系统 /usr/bin/python3；本包不安装系统依赖。'
+/usr/bin/python3 -I -S -B -c 'import sys; sys.exit(sys.implementation.name != "cpython" or sys.version_info[:2] != (3, 11))' || fail '本包需要系统 CPython 3.11。'
+exec /usr/bin/python3 -I -S -B "$TRIM_APPDEST/control.py" "$@"

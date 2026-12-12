@@ -1,0 +1,10 @@
+[
+  {
+    "stepTitle": "统一网关设置（保存后手动重启应用）",
+    "items": [
+      {"type":"text","field":"wizard_gateway_uid","label":"网关进程 UID（不是登录用户 UID）","rules":[{"required":true,"message":"请输入已核实的网关进程 UID"}]},
+      {"type":"text","field":"wizard_http_origin","label":"可信管理页 HTTP Origin（留空则不信任 HTTP）","rules":[]},
+      {"type":"text","field":"wizard_https_origin","label":"可信管理页 HTTPS Origin（留空则不信任 HTTPS）","rules":[]}
+    ]
+  }
+]

@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mihomo 实例管理</title>
+<style>
+:root{--bg:#fbfbfa;--panel:#fff;--side:#f3f4f2;--ink:#252b29;--muted:#606b64;--line:#e3e7e3;--accent:#237459;--soft:#e9f3ed;--red:#b54437;--shadow:0 16px 60px #172b2518}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);padding:7px 13px;transition:background .16s,border-color .16s}button:hover{background:var(--side);border-color:#b8c8be}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--accent);color:white;border-color:var(--accent)}.primary:hover{background:#195d45}.ghost{border-color:transparent;background:transparent}.danger,.error{color:var(--red)}
+.muted,small{color:var(--muted)}small{font-size:12px}.mono{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}.flex{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.pill{font-size:11px;border:1px solid var(--line);border-radius:5px;padding:2px 7px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;background:#9aa09c;border-radius:50%;margin-right:7px}.dot.on{background:#29815c}
+.app{display:grid;grid-template-columns:244px minmax(0,1fr);height:100vh;height:100dvh;min-height:0}.sidebar{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:26px 16px;gap:24px;min-height:0}.brand{padding:0 10px;display:flex;align-items:center;gap:11px;font-size:17px;font-weight:650;letter-spacing:-.4px}.logo{background:var(--ink);color:#fff;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;font-size:22px}.side-main{flex:1 1 auto;min-height:0;overflow:auto;padding:4px}.side-label{font-size:11px;letter-spacing:1.5px;color:var(--muted);padding:0 12px;margin-bottom:12px}.side-bottom{padding:0 10px}.instance{display:block;text-align:left;width:100%;padding:12px;border:1px solid transparent;background:transparent;margin-bottom:7px}.instance.active{background:white;border-color:var(--line);box-shadow:0 2px 4px #00000003}.instance strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.instance small{display:block;margin:4px 0 0 14px}.add{width:100%;margin-top:7px;border-style:dashed;background:transparent}
+.shell{min-width:0;min-height:0;display:flex;flex-direction:column}.topbar{min-height:65px;flex:0 0 auto;border-bottom:1px solid var(--line);padding:8px 34px;background:var(--panel)}.crumb{font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}.top-actions,.actions{flex-wrap:wrap}.content{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;padding:32px 36px 22px}.note{margin:0 0 14px;font-size:12px}#notice{overflow-wrap:anywhere}#notice:empty,#form-error:empty{display:none}
+h1{font-size:27px;letter-spacing:-1px;line-height:1.3;margin:0;overflow-wrap:anywhere}h2{font-size:15px;margin:0;font-weight:600}h3{font-size:14px;margin:0}.title{margin-bottom:26px;flex-wrap:wrap}.title-heading{min-width:0;flex-wrap:wrap}.status{font-size:12px;color:var(--muted)}.status.on{color:var(--accent)}
+.summary{display:grid;grid-template-columns:1.25fr 1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px 0;margin-bottom:24px}.metric{padding:0 24px;border-right:1px solid var(--line);min-width:0;overflow-wrap:anywhere}.metric:last-child{border:0}.metric-label{display:block;font-size:11px;color:var(--muted);margin-bottom:8px}.value{font-size:23px;letter-spacing:-.7px;font-weight:550}.proxy-address{font-size:17px;letter-spacing:-.3px;min-width:0}.lan-toggle{display:flex;align-items:center;gap:7px;margin:12px 0 3px;font-size:12px;color:var(--ink);cursor:pointer}.lan-toggle input{margin:0;width:16px;height:16px;min-width:16px}.lan-note{display:block;font-size:11px;line-height:1.5;overflow-wrap:anywhere}.lan-address{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;font-size:11px;overflow-wrap:anywhere}.lan-address button{flex-shrink:0;padding:3px 5px;color:var(--accent)}
+.toolbar{margin-bottom:20px;flex-wrap:wrap}.search{width:210px;max-width:100%;font-size:12px}.proxy-cols{display:grid;grid-template-columns:228px minmax(0,1fr);border:1px solid var(--line);border-radius:9px;background:var(--panel);min-height:380px}.group-list{border-right:1px solid var(--line);overflow:auto;max-height:600px;padding:8px}.group-list>small{display:block;padding:10px 11px}.group-item{display:block;width:100%;text-align:left;border:1px solid transparent;background:none;padding:10px 11px;margin-bottom:4px}.group-item.active{background:var(--soft);border-color:#bcd7c8;color:var(--accent)}.gname{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gnow{display:block;font-size:11px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.nodes-col{padding:16px 18px;min-width:0}.node-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}.node{display:flex;align-items:center;gap:6px;min-height:79px;padding:8px 13px;border:1px solid var(--line);border-radius:7px;overflow-wrap:anywhere}.node-info{display:flex;flex-direction:column;gap:2px;min-width:0}.node-name{font-size:12px;font-weight:600}.latency{margin-left:auto;flex-shrink:0;font:12px Consolas,monospace;color:var(--accent);white-space:nowrap;border:1px solid transparent;background:transparent;padding:4px 8px;border-radius:6px}.latency:hover{background:var(--soft);border-color:#c5decf}.latency:disabled{opacity:.55;cursor:not-allowed}.latency.testing{opacity:1;cursor:default}.latency.bad{color:#9b6b24}.empty{padding:50px 20px;text-align:center;border:1px dashed var(--line);border-radius:9px;grid-column:1/-1}.empty p{color:var(--muted);font-size:12px;margin-bottom:16px}
+ dialog{width:min(540px,calc(100% - 32px));max-height:calc(100% - 32px);border:1px solid var(--line);border-radius:12px;padding:24px;color:var(--ink);background:var(--panel);box-shadow:var(--shadow)}dialog::backdrop{background:#172b2550}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}.wide{grid-column:1/-1}.field{display:grid;gap:5px;align-content:start}input:not([type=checkbox]){min-width:0;padding:7px 10px;border:1px solid #b8c8be;border-radius:7px;background:var(--panel);color:var(--ink)}input[type=checkbox]{accent-color:var(--accent)}.form-actions{justify-content:flex-end;flex-wrap:wrap}
+ .settings{max-width:650px}.settings .form-grid{padding:18px;border:1px solid var(--line);border-radius:9px;background:var(--panel)}.settings small{overflow-wrap:anywhere}.settings select,#mode{min-width:0;padding:6px 9px;border:1px solid #b8c8be;border-radius:7px;background:var(--panel);color:var(--ink)}.node .error{color:var(--red)}
+.node.selected{background:var(--soft);border-color:var(--accent)}.node-pick{flex:1;align-self:stretch;min-width:0;text-align:left;border:0;background:transparent;padding:0;overflow-wrap:anywhere}.node-pick:hover{background:transparent}.node-pick:disabled{opacity:1}.node-pick[aria-pressed=true]{color:var(--accent)}.check{margin-left:6px;color:var(--accent)}
+@media(min-width:1500px){.content{padding-top:48px}}
+@media(max-width:1100px){.proxy-cols{grid-template-columns:minmax(0,1fr)}.group-list{display:flex;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);max-height:none}.group-item{flex:0 0 132px;margin:0 4px 0 0}.content{padding:24px}.summary .metric{padding:0 15px}.value{font-size:20px}}
+@media(max-width:700px){html,body{height:auto}body{overflow:visible}.app{display:block;height:auto}.sidebar{padding:12px 16px;gap:8px;border-right:0;border-bottom:1px solid var(--line)}.side-bottom,.side-label{display:none}#list{display:flex;gap:7px;overflow-x:auto;padding:4px}.instance{flex:0 0 155px;margin:0}.instance.active{border-color:#bcd7c8}.topbar{padding:8px 20px;min-height:48px;flex-wrap:wrap}.content{padding:20px;overflow:visible}.summary{grid-template-columns:1fr;gap:15px}.metric{border-right:0}.node-grid,.form-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:900px){.proxy-cols{grid-template-columns:minmax(0,1fr)}.group-list{display:flex;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);max-height:none}.group-item{flex:0 0 132px;margin:0 4px 0 0}.nodes-col{padding:12px}.content{padding:20px}.summary .metric{padding:0 14px}.node-grid{grid-template-columns:1fr}}
+@media(max-width:620px){html,body{height:auto}body{overflow:auto}.app{display:block;height:auto;min-height:100vh}.sidebar{height:auto;min-height:0;overflow:visible;padding:12px;gap:9px;border-right:0;border-bottom:1px solid var(--line)}.side-main{overflow:visible}.side-bottom,.side-label{display:none}#list{display:flex;overflow-x:auto;gap:5px;padding:3px}.instance{flex:0 0 150px;margin:0}.topbar{height:auto;min-height:50px;padding:8px 14px;flex-wrap:wrap}.content{padding:14px;overflow:visible}.summary{grid-template-columns:1fr;gap:12px;padding:14px 0}.summary .metric{border-right:0;padding:0 14px}.toolbar{align-items:flex-start}.group-list{overflow-x:auto}.group-item{flex:0 0 125px}.nodes-col{padding:10px}.node-grid{grid-template-columns:1fr}.title{align-items:flex-start;gap:8px}.title>.flex,.actions{flex-wrap:wrap}.settings-grid,.form-grid{grid-template-columns:1fr}.wide{grid-column:auto}.metric .proxy-address{overflow-wrap:anywhere}}
+</style></head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo" aria-hidden="true">≋</span> Mihomo <span class="pill">fnOS</span></div>
+    <div class="side-main">
+      <div class="side-label" data-zh="工作空间 / 实例" data-en="Workspace / Instances">工作空间 / 实例</div>
+      <nav id="list" aria-label="实例 / Instances"></nav>
+      <button id="add" class="add" type="button" data-zh="＋ 新建实例" data-en="+ New Instance">＋ 新建实例</button>
+    </div>
+    <small class="side-bottom" id="count"></small>
+  </aside>
+  <div class="shell">
+    <header class="topbar flex between">
+      <div class="crumb"><span data-zh="工作空间" data-en="Workspace">工作空间</span> / <span id="breadcrumb">Mihomo</span></div>
+      <div class="flex top-actions">
+        <button id="refresh" type="button" data-zh="刷新" data-en="Refresh">刷新</button>
+        <button id="global-settings" type="button" data-zh="全局设置" data-en="Global settings">全局设置</button>
+      </div>
+    </header>
+    <main class="content">
+      <p class="note muted" role="note" data-zh="关闭此管理页面不会停止正在运行的 Mihomo 核心。" data-en="Closing this management page does not stop a running Mihomo core.">关闭此管理页面不会停止正在运行的 Mihomo 核心。</p>
+      <p id="notice" role="status"></p>
+      <section id="empty" class="empty" hidden>
+        <h1 data-zh="暂无实例" data-en="No instances yet">暂无实例</h1>
+        <p data-zh="每个实例使用独立的配置、代理端口和进程。" data-en="Each instance has its own configuration, proxy port and process.">每个实例使用独立的配置、代理端口和进程。</p>
+        <button id="empty-add" type="button" class="primary" data-zh="＋ 新建实例" data-en="+ New Instance">＋ 新建实例</button>
+      </section>
+      <section id="detail" aria-labelledby="instance-name" hidden>
+        <div class="title flex between">
+          <div class="title-heading flex"><h1 id="instance-name"></h1><span id="instance-status" class="status"></span></div>
+          <div class="flex actions">
+            <button id="instance-settings" type="button" data-zh="实例设置" data-en="Instance settings">实例设置</button>
+            <button id="update" type="button" data-zh="更新订阅" data-en="Update subscription">更新订阅</button>
+            <button id="refill-source" type="button" data-zh="补填订阅地址" data-en="Enter missing subscription URL" hidden>补填订阅地址</button>
+            <button id="delete" class="danger" type="button" data-zh="删除" data-en="Delete">删除</button><button id="power" type="button"></button>
+          </div>
+        </div>
+        <section id="summary" class="summary" aria-label="实例摘要 / Instance summary"></section>
+        <section aria-labelledby="policies-title">
+          <div class="toolbar flex between">
+            <div><h2 id="policies-title" data-zh="代理策略" data-en="Proxy policies">代理策略</h2><small data-zh="节点测速需要先启动实例。" data-en="Start the instance to measure node latency.">节点测速需要先启动实例。</small></div>
+            <div class="flex actions">
+              <label><span data-zh="模式" data-en="Mode">模式</span> <select id="mode"><option value="" data-zh="未知" data-en="Unknown">未知</option><option value="rule" data-zh="规则" data-en="Rule">规则</option><option value="global" data-zh="全局" data-en="Global">全局</option><option value="direct" data-zh="直连" data-en="Direct">直连</option></select></label>
+              <button id="measure" type="button" data-zh="◴ 测试延迟" data-en="◴ Test latency">◴ 测试延迟</button>
+              <input class="search" id="search" type="search" data-placeholder-zh="搜索节点" data-placeholder-en="Search nodes" placeholder="搜索节点" aria-label="搜索节点">
+            </div>
+          </div>
+          <p id="measure-status" class="note muted" role="status" hidden></p>
+          <div class="proxy-cols">
+            <nav class="group-list" id="groups" aria-label="策略组 / Proxy groups"></nav>
+            <div class="nodes-col"><ul class="node-grid" id="nodes" aria-label="节点 / Nodes"></ul></div>
+          </div>
+        </section>
+      </section>
+      <section id="settings" class="settings" aria-labelledby="settings-title" hidden>
+        <div class="title flex between"><h1 id="settings-title"></h1><button id="settings-back" type="button" data-zh="返回首页" data-en="Back to workspace">返回首页</button></div>
+        <p id="settings-status" class="note" role="status"></p>
+        <form id="global-form" hidden>
+          <div class="form-grid">
+            <label class="field wide"><span data-zh="Mihomo 核心" data-en="Mihomo core">Mihomo 核心</span><select id="core-choice" aria-describedby="current-core"></select><small id="current-core" class="mono"></small></label>
+            <div class="field wide"><div><button id="download-core" type="button" data-zh="下载官方核心" data-en="Download official core">下载官方核心</button></div><small data-zh="使用已保存的下载代理，从固定可信官方来源下载并校验；修改代理后请先保存。下载后需保存核心选择。" data-en="Uses the saved download proxy and a fixed trusted official source with verification. Save proxy changes first, then save your core selection after downloading.">使用已保存的下载代理，从固定可信官方来源下载并校验；修改代理后请先保存。下载后需保存核心选择。</small></div>
+            <label class="field wide"><span data-zh="下载代理（可留空）" data-en="Download proxy (optional)">下载代理（可留空）</span><input id="download-proxy" type="text" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span data-zh="语言" data-en="Language">语言</span><select id="language-choice"><option value="auto" data-zh="跟随浏览器" data-en="Follow browser">跟随浏览器</option><option value="zh-CN">中文</option><option value="en">English</option></select></label>
+          </div>
+          <div class="flex form-actions"><button id="save-global" type="submit" class="primary" data-zh="保存设置" data-en="Save settings">保存设置</button></div>
+        </form>
+        <form id="instance-form" hidden>
+          <div class="form-grid">
+            <label class="field wide"><span data-zh="实例名称" data-en="Instance name">实例名称</span><input id="instance-edit-name" required maxlength="80" autocomplete="off"></label>
+            <label class="field wide"><span data-zh="订阅地址" data-en="Subscription URL">订阅地址</span><input id="instance-edit-source" type="url" autocomplete="off" spellcheck="false"><small data-zh="仅保存订阅地址，不下载或重启；保存后点击“更新订阅”生效。请与端口或 LAN 设置分开保存。" data-en="Only saves the URL without downloading or restarting. Click Update subscription after saving to apply. Save port or LAN changes separately.">仅保存订阅地址，不下载或重启；保存后点击“更新订阅”生效。请与端口或 LAN 设置分开保存。</small></label>
+            <label class="field"><span data-zh="代理端口" data-en="Proxy port">代理端口</span><input id="instance-edit-port" type="number" required min="1024" max="65535"></label>
+            <label class="field"><span><input id="instance-edit-lan" type="checkbox" aria-describedby="instance-lan-help"> <span data-zh="允许 LAN 连接" data-en="Allow LAN access">允许 LAN 连接</span></span><small id="instance-lan-help" data-zh="仅在可信网络开启；无认证时网络内其他设备可使用代理。不要暴露到公网，不会修改防火墙。" data-en="Use only on trusted networks. Without authentication, other devices can use the proxy. Do not expose it publicly; firewall rules are unchanged.">仅在可信网络开启；无认证时网络内其他设备可使用代理。不要暴露到公网，不会修改防火墙。</small></label>
+            <small id="stop-to-edit" class="wide" data-zh="请先停止实例，再修改端口或 LAN 设置。" data-en="Stop this instance before changing its port or LAN access." hidden>请先停止实例，再修改端口或 LAN 设置。</small>
+          </div>
+          <div class="flex form-actions"><button id="save-instance" type="submit" class="primary" data-zh="保存设置" data-en="Save settings">保存设置</button></div>
+        </form>
+        <form id="subscription-form" hidden>
+          <div class="form-grid"><label class="field wide"><span data-zh="遗留实例的 HTTP/HTTPS 订阅地址" data-en="HTTP/HTTPS subscription URL for this legacy instance">遗留实例的 HTTP/HTTPS 订阅地址</span><input id="update-source" type="url" required autocomplete="off" spellcheck="false"></label></div>
+          <div class="flex form-actions"><button id="save-source" type="submit" class="primary" data-zh="更新订阅" data-en="Update subscription">更新订阅</button></div>
+        </form>
+      </section>
+    </main>
+  </div>
+</div>
+<dialog id="create" aria-labelledby="create-title">
+  <form id="create-form">
+    <div class="flex between"><h2 id="create-title" data-zh="新建独立实例" data-en="Create Instance">新建独立实例</h2><button id="close-create" class="ghost" type="button" aria-label="关闭 / Close">×</button></div>
+    <div class="form-grid">
+      <label class="field wide"><span data-zh="实例名称" data-en="Instance name">实例名称</span><input id="name" required maxlength="80" autocomplete="off" autofocus></label>
+      <label class="field wide"><span data-zh="HTTP/HTTPS YAML 订阅地址" data-en="HTTP/HTTPS YAML subscription URL">HTTP/HTTPS YAML 订阅地址</span><input id="source" type="url" required autocomplete="off" spellcheck="false" placeholder="https://…" aria-describedby="source-help"><small id="source-help" data-zh="仅支持受限的内联 YAML 配置，不支持外部代理提供器。请优先使用 HTTPS。" data-en="Only a restricted subset of inline YAML is supported; external proxy providers are not supported. Prefer HTTPS.">仅支持受限的内联 YAML 配置，不支持外部代理提供器。请优先使用 HTTPS。</small></label>
+      <label class="field"><span data-zh="代理端口（留空自动分配）" data-en="Proxy port (blank for automatic)">代理端口（留空自动分配）</span><input id="port" type="number" min="1024" max="65535" data-placeholder-zh="自动" data-placeholder-en="Automatic" placeholder="自动"></label>
+      <label class="field"><span><input id="lan" type="checkbox" aria-describedby="lan-help"> <span data-zh="允许 LAN 连接（默认关闭）" data-en="Allow LAN access (off by default)">允许 LAN 连接（默认关闭）</span></span><small id="lan-help" data-zh="仅在可信网络开启；无认证时网络内其他设备可使用代理。不要暴露到公网，不会修改防火墙。" data-en="Use only on trusted networks. Without authentication, other devices can use the proxy. Do not expose it publicly; firewall rules are unchanged.">仅在可信网络开启；无认证时网络内其他设备可使用代理。不要暴露到公网，不会修改防火墙。</small></label>
+    </div>
+    <p id="form-error" class="error" role="alert"></p>
+    <div class="flex form-actions"><button id="cancel-create" type="button" data-zh="取消" data-en="Cancel">取消</button><button id="create-button" class="primary" type="submit" data-zh="创建实例" data-en="Create Instance">创建实例</button></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const state={busy:new Set(),loading:null,items:[],listed:false,selected:null,nodeData:null,nodeVersion:0,nodeError:false,group:null,
+    view:'home',viewVersion:0,settings:null,language:'auto',globalVersion:0,globalSaving:false,globalDownloading:false,missingSource:new Set(),delayCache:new Map(),delays:new Map(),measuring:false,lanBusy:new Set(),pending:new Set()};
+  const prefix=()=>{const p=location.pathname;if(p.endsWith('/'))return p;if(/\/apps\/[^/]+$/.test(p))return p+'/';return p.slice(0,p.lastIndexOf('/')+1)};
+  const api=(path='instances')=>prefix()+'api/'+path;
+  const instancePath=(id,action)=>'instances/'+encodeURIComponent(id)+'/'+action;
+  const browserLanguage=(navigator.languages?.[0]||navigator.language||'zh').toLowerCase();
+  const tr=(zh,en)=>(state.language==='auto'?browserLanguage.startsWith('en'):state.language==='en')?en:zh;
+  const modes=['rule','global','direct'], languages=['auto','zh-CN','en'];
+  const forbidden=()=>tr('访问来源未获授权，请检查应用访问地址','Access origin is not authorized. Check the application URL.');
+  const confirmLan=()=>confirm(tr('仅在可信网络开启 LAN。无认证时网络内其他设备可使用代理，请勿暴露到公网。本操作不会修改防火墙。确认开启？','Enable LAN only on a trusted network. Without authentication, other devices can use the proxy. Do not expose it publicly. Firewall rules are unchanged. Continue?'));
+  for(const id of ['lan','instance-edit-lan'])$(id).addEventListener('change',()=>{if($(id).checked&&!confirmLan())$(id).checked=false});
+  async function request(path='instances',options={},privateError=false) {
+    const failed=()=>tr('请求失败','Request failed');
+    const safeError=value=>String(value||failed()).replace(/https?:\/\/[^\s"'<>]+/gi,tr('[已隐藏地址]','[address hidden]'));
+    let response;
+    try{response=await fetch(api(path),{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}})}catch(e){const error=Error(privateError?failed():safeError(e&&e.message));error.status=0;error.code='network_error';throw error}
+    let body;
+    try{body=await response.json()}catch{const error=Error(response.status===403?forbidden():tr('服务器返回了无效响应','Invalid server response')+' ('+response.status+')');error.status=response.status;error.code='invalid_response';throw error}
+    if(!response.ok||!body||body.ok!==true){
+      const error=Error(response.status===403?forbidden():privateError?failed():safeError(body?.error||failed()+' ('+response.status+')'));
+      error.status=response.status;
+      error.code=['source_required','invalid_config','untrusted_origin','invalid_source','port_conflict','subscription_fetch_failed'].includes(body?.code)?body.code:'request_failed';
+      error.missingSource=body?.code==='source_required'||body?.error==='该实例没有已保存的订阅来源，请重新输入订阅地址。';
+      throw error;
+    }
+    return body.data;
+  }
+  const post=(path,body,privateError=true)=>request(path,{method:'POST',body:JSON.stringify(body)},privateError);
+  const txt=(node,value)=>{node.textContent=value==null?'':String(value)};
+  function el(tag,cls,value){const node=document.createElement(tag);node.className=cls;txt(node,value);return node}
+  const selected=()=>state.items.find(item=>item.id===state.selected);
+  const status=item=>item.running?tr('运行中','Running'):tr('已停止','Stopped');
+  const dot=item=>el('span',item.running?'dot on':'dot');
+  function choice(cls,active,choose){
+    const button=el('button',cls+(active?' active':''));
+    button.type='button';button.setAttribute('aria-pressed',active);
+    button.addEventListener('click',()=>choose(document.activeElement===button));
+    return button;
+  }
+  function preserveRenderPosition(...roots){
+    const positions=new Map(),focused=document.activeElement;
+    let focusRoot,path;
+    for(const root of roots){
+      for(let node=root;node;node=node.parentNode)if(!positions.has(node))positions.set(node,[node.scrollLeft,node.scrollTop]);
+      if(root.contains(focused)){
+        focusRoot=root;path=[];
+        for(let node=focused;node!==root;node=node.parentNode)path.unshift(Array.from(node.parentNode.children).indexOf(node));
+      }
+    }
+    const x=window.scrollX,y=window.scrollY;
+    return ()=>{
+      // 清空 DOM 可立即收缩滚动范围，必须在重建完成后恢复，不能在追加前取位置。
+      if(focusRoot){const target=path.reduce((node,index)=>node?.children[index],focusRoot);if(target&&!target.disabled)target.focus({preventScroll:true})}
+      for(const [node,[left,top]] of positions){node.scrollLeft=left;node.scrollTop=top}
+      if(window.scrollX!==x||window.scrollY!==y)window.scrollTo(x,y);
+    };
+  }
+  function render() {
+    const restore=preserveRenderPosition($('list'),$('summary'),$('groups'),$('nodes'));
+    try{
+    const item=selected(), list=$('list');
+    list.replaceChildren();
+    for(const row of state.items){
+      const button=choice('instance',row.id===state.selected,focused=>{
+        if(row.id===state.selected)return;
+        select(row.id);refreshNodes();render();
+        if(focused)list.children[state.items.indexOf(row)].focus();
+      });
+      const name=el('strong','');name.append(dot(row),el('span','',row.name));
+      button.append(name,el('small','mono',row.proxy_port+' · '+status(row)));list.append(button);
+    }
+    const running=state.items.filter(row=>row.running).length;
+    txt($('count'),state.listed?tr(`${running} 个运行中 / ${state.items.length} 个实例`,`${running} running / ${state.items.length} instances`):'');
+    const home=state.view==='home';
+    const title=state.view==='global'?tr('全局设置','Global settings'):state.view==='instance'?tr('实例设置','Instance settings'):tr('补填订阅地址','Enter missing subscription URL');
+    txt($('settings-title'),title);
+    txt($('breadcrumb'),home?(item?item.name:tr('实例','Instances')):state.view==='global'?title:(item?item.name+' / ':'')+title);
+    $('settings').hidden=home;
+    $('global-form').hidden=state.view!=='global'||!state.settings;
+    $('instance-form').hidden=state.view!=='instance'||!state.settings;
+    $('subscription-form').hidden=state.view!=='source';
+    $('save-global').disabled=$('download-core').disabled=state.globalSaving||state.globalDownloading;
+    $('save-instance').disabled=$('save-source').disabled=!!item&&state.busy.has(item.id);
+    $('instance-edit-port').disabled=$('instance-edit-lan').disabled=!!item?.running;
+    $('stop-to-edit').hidden=!item?.running;
+    const detail=$('detail');
+    if(!detail.hidden&&!item&&detail.contains(document.activeElement))$('add').focus();
+    detail.hidden=!home||!item;$('empty').hidden=!home||!state.listed||!!item;
+    if(!item){$('summary').replaceChildren();renderPolicies();return}
+    txt($('instance-name'),item.name);
+    const badge=$('instance-status');badge.className=item.running?'status on':'status';badge.replaceChildren(dot(item),el('span','',status(item)));
+    const power=$('power'), remove=$('delete');
+    power.className=item.running?'':'primary';txt(power,item.running?tr('停止','Stop'):tr('启动','Start'));
+    power.disabled=remove.disabled=state.busy.has(item.id);remove.hidden=!!item.running;
+    $('update').disabled=$('instance-settings').disabled=power.disabled;
+    $('refill-source').disabled=power.disabled;$('refill-source').hidden=!state.missingSource.has(item.id);
+    const localAddress='http://127.0.0.1:'+item.proxy_port;
+    const metric=(label,value,cls)=>{const box=el('div','metric');box.append(el('span','metric-label',label),el('div','value '+cls,value));return box};
+    const copyText=async (address,source)=>{
+      const view=state.viewVersion;
+      const focused=document.activeElement,selection=document.getSelection(),ranges=[];
+      for(let i=0;i<(selection?.rangeCount||0);i++)ranges.push(selection.getRangeAt(i).cloneRange());
+      const inputSelection=typeof focused?.selectionStart==='number'?[focused.selectionStart,focused.selectionEnd,focused.selectionDirection]:null;
+      const area=document.createElement('textarea');area.value=address;area.readOnly=true;
+      area.style.position='fixed';area.style.left='-9999px';area.style.top='0';
+      let copied=false;
+      // 必须在点击调用栈内同步尝试，不能先等待异步剪贴板权限。
+      try{document.body.appendChild(area);area.focus();area.select();copied=document.execCommand?.('copy')===true}
+      catch{}finally{
+        area.remove();focused?.focus({preventScroll:true});
+        if(inputSelection)focused.setSelectionRange(...inputSelection);
+        if(selection){selection.removeAllRanges();for(const range of ranges)selection.addRange(range)}
+      }
+      if(!copied)try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(address);copied=true}}catch{}
+      if(view!==state.viewVersion)return;
+      if(!copied&&selection){const range=document.createRange();range.selectNodeContents(source);selection.removeAllRanges();selection.addRange(range)}
+      txt($('notice'),copied?tr('已复制连接地址','Address copied'):tr('复制失败，请手动复制地址（已选中，可按 Ctrl+C）','Copy failed; copy the address manually (selected; press Ctrl+C).'));
+    };
+    const copyButton=source=>{const copy=el('button','ghost','⧉');copy.type='button';
+      copy.setAttribute('aria-label',tr('复制 HTTP 代理 URL','Copy HTTP proxy URL'));
+      copy.setAttribute('title',tr('复制完整 HTTP 代理 URL','Copy full HTTP proxy URL'));
+      copy.addEventListener('click',()=>copyText(localAddress,source));return copy};
+    const lanCopyButton=(address,source)=>{const copy=el('button','ghost copy-lan','⧉');copy.type='button';
+      copy.setAttribute('aria-label',tr('复制局域网代理 URL','Copy LAN proxy URL'));
+      copy.setAttribute('title',tr('复制此网卡的代理 URL','Copy this interface proxy URL'));
+      copy.addEventListener('click',()=>copyText(address,source));return copy};
+    const port=metric(tr('代理端口','Proxy port'),item.proxy_port,'mono');
+    const scope=metric(tr('监听范围','Listening scope'),item.allow_lan?tr('局域网','LAN'):tr('仅本机','Loopback only'),'');
+    // 与桌面一致：⧉ 复制图标按钮放在地址右侧同一行；下方是局域网开关与后端提供的网卡地址列表。
+    const connection=el('div','metric'),head=el('div','flex between');
+    const addressText=el('div','value mono proxy-address',localAddress);
+    head.append(addressText,copyButton(addressText));
+    connection.append(el('span','metric-label',tr('连接地址','Proxy address')),head);
+    const lanAddresses=Array.isArray(item.lan_ipv4)?item.lan_ipv4:[],lanBusy=state.lanBusy.has(item.id);
+    const toggle=el('label','lan-toggle'),checkbox=el('input');
+    checkbox.type='checkbox';checkbox.checked=item.allow_lan===true;checkbox.disabled=lanBusy;
+    checkbox.addEventListener('change',()=>toggleLan(item,checkbox.checked));
+    toggle.append(checkbox,el('span','',tr('允许局域网设备连接此实例','Allow LAN devices to connect')));
+    const note=el('small','lan-note');
+    txt(note,lanBusy?tr('正在切换监听范围…','Changing listening scope…')
+      :item.allow_lan?(lanAddresses.length?tr('请选择目标设备可访问的网卡地址；虚拟网卡地址不一定可由其他设备访问。','Choose an interface reachable from your device. Virtual interfaces may not be reachable.')
+        :tr('已允许局域网访问；未找到本机局域网 IPv4 地址，请检查网卡。','LAN access enabled; no local LAN IPv4 address found. Check network interfaces.'))
+      :tr('默认仅限本机访问；开启后同一局域网的设备可连接代理端口。','Local access only by default. Enabling this allows LAN devices to connect to the proxy port.'));
+    note.textContent+=' '+tr('仅在可信网络开启；无认证时其他设备可使用代理。不要暴露到公网，不会修改防火墙。','Use only on trusted networks. Without authentication, other devices can use the proxy. Do not expose it publicly; firewall rules are unchanged.');
+    connection.append(toggle,note);
+    if(item.allow_lan)for(const address of lanAddresses){
+      const line=el('div','lan-address'),url='http://'+address+':'+item.proxy_port;
+      const source=el('span','mono',url);line.append(source,lanCopyButton(url,source));
+      connection.append(line);
+    }
+    $('summary').replaceChildren(connection,port,scope);
+    renderPolicies();
+    }finally{restore()}
+  }
+  function renderPolicies(){
+    const restore=preserveRenderPosition($('groups'),$('nodes'));
+    try{
+    const groups=$('groups');groups.replaceChildren();
+    if(state.nodeData){
+      // 保持配置组顺序，并展示后端校验过的运行时 GLOBAL。
+      for(const [index,group] of state.nodeData.groups.entries()){
+        const name=group.name;
+        const button=choice('group-item',name===state.group,focused=>{
+          if(name===state.group)return;
+          state.group=name;renderPolicies();
+           if(focused)groups.children[index].focus({preventScroll:true});
+        });
+       button.append(el('span','gname',name==='GLOBAL'?tr('GLOBAL（全局出口）','GLOBAL (global route)'):name),el('span','gnow',group.type+' · '+(group.now||tr('未选择','Not selected'))));
+        groups.append(button);
+      }
+      if(!state.nodeData.groups.length)groups.append(el('small','',tr('暂无策略组','No proxy groups')));
+    }
+    $('search').disabled=!state.nodeData;
+    $('mode').value=state.nodeData?.mode||'';
+     $('mode').disabled=!state.nodeData?.mode||state.nodeData.mode==='direct'||state.busy.has(state.selected)||state.measuring;
+    renderNodes();
+    }finally{restore()}
+  }
+  function visibleNodes(){
+    const {nodes,groups}=state.nodeData;
+    const group=groups.find(row=>row.name===state.group);
+    const names=group?group.nodes:nodes.map(row=>row.name);
+    const query=$('search').value.trim().toLowerCase();
+    return {group,names,visible:names.filter(name=>name.toLowerCase().includes(query))};
+  }
+  function renderNodes(){
+    const restore=preserveRenderPosition($('nodes'));
+    try{
+    const root=$('nodes');root.replaceChildren();
+    const measure=$('measure');measure.disabled=true;
+    $('measure-status').hidden=!state.measuring;
+    txt($('measure-status'),tr('正在逐个测速…','Testing nodes one at a time…'));
+    if(state.selected===null)return;
+    const empty=(zh,en)=>root.append(el('li','empty muted',tr(zh,en)));
+    if(state.nodeError){empty('无法读取节点，请刷新重试。','Could not load nodes. Refresh to try again.');return}
+    if(!state.nodeData){empty('正在读取节点…','Loading nodes…');return}
+    const {nodes,groups}=state.nodeData;
+    const types=new Map(nodes.map(row=>[row.name,row.type]));
+    const {group,names,visible}=visibleNodes();
+    measure.disabled=!selected()?.running||state.busy.has(state.selected)||state.measuring||!visible.some(name=>types.has(name));
+    const canTest=!!selected()?.running&&!state.busy.has(state.selected)&&!state.measuring;
+    if(!visible.length){
+      if(names.length)empty('没有匹配的节点','No matching nodes');
+      else if(group)empty('此策略组没有节点','No nodes in this group');
+      else empty('当前配置没有节点','No nodes in this configuration');
+      return;
+    }
+    for(const name of visible){
+       const node=el('li',group?.now===name?'node selected':'node'),info=el('span','node-info');
+      const type=types.get(name)||groups.find(row=>row.name===name)?.type;
+      const label=el('span','node-name',name);
+      if(group?.now===name)label.append(el('span','check','✓'));
+      info.append(label);if(type)info.append(el('small','',type));
+        const selectable=!!selected()?.running&&group?.type==='select'&&state.nodeData.mode!=='direct';
+        const pick=el('button','node-pick');pick.append(info);node.append(pick);
+        pick.type='button';pick.setAttribute('data-node',name);pick.setAttribute('aria-pressed',group?.now===name?'true':'false');
+        pick.disabled=!selectable||state.busy.has(state.selected)||state.measuring||group?.now===name;
+        if(!selected()?.running)pick.setAttribute('title',tr('请先启动实例再切换节点。','Start the instance to select a node.'));
+        pick.addEventListener('click',()=>selectNode(group?.name,name));
+        node.addEventListener('click',event=>{
+          if(event.target===node)return selectNode(group?.name,name);
+        });
+      // 与桌面一致：节点右侧单个延迟按钮，可只重测该节点；结果仅写回该节点。
+      const testing=state.pending.has(name),delay=state.delays.get(name);
+      const bad=delay!==undefined&&(delay===null||delay>150);
+      const button=el('button','latency'+(testing?' testing':bad?' bad':''));
+      button.type='button';button.disabled=!canTest||testing;
+      txt(button,testing?tr('测试中…','Testing…'):delay===undefined?'—':delay===null?tr('测速失败','Test failed'):delay+' ms');
+      button.setAttribute('title',tr('点击重新测试延迟','Click to retest latency'));
+      button.setAttribute('aria-label',tr('重新测试','Retest latency for')+' '+name);
+       button.addEventListener('click',event=>{event?.stopPropagation();return retestNode(name)});
+        node.append(button);root.append(node);
+    }
+    }finally{restore()}
+  }
+  async function retestNode(name){
+    if(state.pending.has(name)||state.measuring||!selected()?.running)return;
+    const id=state.selected,view=state.viewVersion,version=state.nodeVersion,pending=state.pending;
+    const fresh=()=>view===state.viewVersion&&version===state.nodeVersion;
+    state.pending.add(name);renderNodes();
+    let delay=null;
+    try{
+      const data=await post(instancePath(id,'delay'),{node:name});
+      if(Number.isFinite(data?.delay)&&data.delay>0)delay=data.delay;
+    }catch(e){if(e.status===403){if(fresh()){state.nodeVersion++;txt($('notice'),forbidden())}pending.delete(name);renderNodes();return}}
+    pending.delete(name);
+    // 切换实例或刷新后丢弃过期结果，只重绘当前视图。
+    if(fresh())state.delays.set(name,delay);
+    renderNodes();
+  }
+  async function selectNode(group,node){
+    const item=selected();
+     if(!group||!item?.running||!state.nodeData||state.nodeData.mode==='direct'||state.busy.has(item.id)||state.measuring)return;
+    const current=state.nodeData.groups.find(row=>row.name===group);
+    if(current?.type!=='select'||!current.nodes.includes(node)||current.now===node)return;
+    const view=state.viewVersion;
+    state.busy.add(item.id);renderPolicies();
+    try{
+      await post(instancePath(item.id,'node'),{group,node},false);
+      if(view===state.viewVersion&&item.id===state.selected)await refreshNodes();
+    }catch(e){
+      const messages=['实例策略组读取失败，未发送切换请求。','节点切换请求失败，实际选择未确认；请刷新检查，未执行回滚。','节点切换未确认，实际选择与请求不一致或无法读取；请刷新检查，未执行回滚。','节点已切换，但旧连接清理未完成；请重试切换或手动重连，未执行回滚。'];
+      if(view===state.viewVersion)txt($('notice'),messages.includes(e.message)?e.message:tr('切换节点失败。','Could not select node.'));
+      if(item.id===state.selected)await refreshNodes();
+    }finally{state.busy.delete(item.id);render()}
+  }
+  function select(id){
+    if(id===state.selected)return;
+    state.selected=id;state.nodeVersion++;state.nodeData=null;state.nodeError=false;state.group=null;
+    state.delays=state.delayCache.get(id)||new Map();
+    if(id!==null)state.delayCache.set(id,state.delays);
+    state.pending=new Set();$('search').value='';
+    if(state.view!=='global')setView('home');
+  }
+  function clearInstanceDelays(id){
+    state.delayCache.delete(id);
+    if(id===state.selected){
+      state.delays=new Map();state.delayCache.set(id,state.delays);
+      state.pending=new Set();state.nodeVersion++;
+    }
+  }
+  async function toggleLan(item,enabled){
+    if(state.lanBusy.has(item.id))return;
+    if(enabled&&!item.allow_lan&&!confirmLan()){render();return}
+    const view=state.viewVersion;
+    state.lanBusy.add(item.id);render();
+    try{const result=await post(instancePath(item.id,'lan'),{enabled},false);await load(true);if(view===state.viewVersion)txt($('notice'),result?.restarted?tr('监听范围已更新，实例已重启。','Listening scope updated; instance restarted.'):tr('监听范围已更新。','Listening scope updated.'))}
+    catch(e){if(view===state.viewVersion)txt($('notice'),e.message)}
+    finally{state.lanBusy.delete(item.id);render()}
+  }
+  async function refreshNodes(){
+    // 只允许最新请求更新节点视图，包括刷新期间切换或删除实例的情况。
+    const version=++state.nodeVersion,id=state.selected;
+    if(id===null)return;
+    state.nodeError=false;
+    try{
+      const data=await request(instancePath(id,'nodes'));
+      if(version!==state.nodeVersion)return;
+      if(!Array.isArray(data?.nodes)||!Array.isArray(data.groups))throw Error();
+      const valid=row=>typeof row?.name==='string'&&typeof row.type==='string';
+      state.nodeData={mode:modes.includes(data.mode)?data.mode:null,nodes:data.nodes.filter(valid),groups:data.groups.filter(row=>valid(row)&&Array.isArray(row.nodes)).map(row=>({name:row.name,type:['selector','select'].includes(row.type.toLowerCase())?'select':row.type,nodes:row.nodes.filter(name=>typeof name==='string'),now:typeof row.now==='string'&&row.nodes.includes(row.now)?row.now:null}))};
+      // 全局模式优先展示真正控制出口的 GLOBAL，避免把配置组选择误认为全局出口。
+      if(state.nodeData.mode==='global'&&state.nodeData.groups.some(group=>group.name==='GLOBAL'))state.group='GLOBAL';
+      else if(state.nodeData.groups.length&&!state.nodeData.groups.some(group=>group.name===state.group))state.group=state.nodeData.groups[0].name;
+    }catch{
+      if(version!==state.nodeVersion)return;
+      state.nodeData=null;state.nodeError=true;
+    }
+    renderPolicies();
+  }
+  async function load(afterWrite=false){
+    if(afterWrite&&state.loading)await state.loading;
+    if(state.loading)return state.loading;
+    const refresh=$('refresh'),view=state.viewVersion;refresh.disabled=true;
+    if(!afterWrite)txt($('notice'),tr('正在加载…','Loading…'));
+    state.loading=(async()=>{
+      try{
+        const data=await request();
+        state.items=Array.isArray(data)?data:[];state.listed=true;
+        for(const id of Array.from(state.delayCache.keys())){
+          const item=state.items.find(row=>row.id===id);
+          if(!item?.running)clearInstanceDelays(id);
+          if(!item)state.delayCache.delete(id);
+        }
+        // 后端仅返回 has_source 布尔；无源实例立即显示补填按钮，无需先点更新失败。
+        for(const row of state.items){
+          if(typeof row.has_source!=='boolean')continue;
+          if(row.has_source)state.missingSource.delete(row.id);else state.missingSource.add(row.id);
+        }
+        if(!selected())select(state.items[0]?.id??null);
+        refreshNodes();render();if(!afterWrite&&view===state.viewVersion)txt($('notice'),'');
+      }catch(e){if(view===state.viewVersion)txt($('notice'),e.message)}finally{state.loading=null;refresh.disabled=false}
+    })();
+    return state.loading;
+  }
+  async function mutate(item,verb){
+    if(!item||state.busy.has(item.id))return;
+    const view=state.viewVersion;
+    state.busy.add(item.id);render();
+    try{await post(instancePath(item.id,verb),{},false);if(verb==='stop'||verb==='delete')clearInstanceDelays(item.id);await load(true)}
+    catch(e){if(view===state.viewVersion)txt($('notice'),e.message)}finally{state.busy.delete(item.id);render()}
+  }
+  function setView(view){
+    state.view=view;state.viewVersion++;state.settings=null;
+    $('update-source').value='';$('download-proxy').value='';
+    txt($('notice'),'');txt($('settings-status'),'');
+  }
+  async function readGlobal(){
+    const version=++state.globalVersion;
+    const data=await request('settings',{},true);
+    if(version!==state.globalVersion||state.globalSaving)return;
+    if(languages.includes(data?.language)){state.language=data.language;applyLanguage()}
+    return data;
+  }
+  function coreOptions(data){
+    if(typeof data?.core_path!=='string'||!data.core_path)throw Error();
+    const options=Array.isArray(data.core_options)?data.core_options.filter(x=>x&&typeof x.path==='string'&&x.path):[{path:data.core_path}];
+    if(!options.some(x=>x.path===data.core_path))throw Error();
+    state.settings={core_path:data.core_path,options};
+    txt($('current-core'),data.core_path);
+    const select=$('core-choice');select.replaceChildren();
+    for(const {path,label} of options){
+      const title=label==='package'?tr('包内核心','Bundled core'):label==='admin'?tr('管理员核心','Administrator core'):label==='downloaded'?tr('已下载官方核心','Downloaded official core'):tr('当前核心','Current core');
+      const option=el('option','',title+' ('+path+')');option.value=path;select.appendChild(option);
+    }
+    select.value=data.core_path;
+  }
+  async function openSettings(view){
+    if(view==='global'&&(state.globalSaving||state.globalDownloading))return;
+    const item=selected();if(view!=='global'&&!item)return;
+    $('instance-edit-source').value='';$('instance-edit-source').disabled=true;
+    setView(view);render();$('settings-back').focus();
+    if(view==='source'){$('update-source').focus();return}
+    const version=state.viewVersion;
+    txt($('settings-status'),tr('正在读取设置…','Loading settings…'));
+    try{
+      const data=await (view==='global'?readGlobal():request(instancePath(item.id,'settings'),{},true));
+      if(version!==state.viewVersion)return;
+      if(!data)throw Error();
+      if(view==='global'){
+        coreOptions(data);
+        $('download-proxy').value=data.download_proxy||'';
+        if(languages.includes(data.language)){state.language=data.language;applyLanguage()}
+        $('language-choice').value=state.language;
+      }else{
+        if(typeof data.source!=='string')throw Error();
+        state.settings={name:data.name,proxy_port:data.proxy_port,allow_lan:data.allow_lan,source:data.source};
+        $('instance-edit-source').value=data.source;$('instance-edit-source').disabled=false;
+        $('instance-edit-name').value=data.name;$('instance-edit-port').value=String(data.proxy_port);$('instance-edit-lan').checked=data.allow_lan===true;
+      }
+      txt($('settings-status'),'');render();
+    }catch{if(version===state.viewVersion)txt($('settings-status'),tr('无法读取设置，请返回后重试。','Could not load settings. Go back and try again.'))}
+  }
+  $('settings-back').addEventListener('click',()=>{
+    $('instance-edit-source').value='';$('instance-edit-source').disabled=true;
+    const button=state.view==='global'?'global-settings':state.view==='source'?'update':'instance-settings';
+    setView('home');render();$(selected()?button:'global-settings').focus();
+  });
+  $('global-settings').addEventListener('click',()=>{if(!state.globalSaving)return openSettings('global')});
+  $('instance-settings').addEventListener('click',()=>openSettings('instance'));
+  $('download-core').addEventListener('click',async()=>{
+    if(state.view!=='global'||!state.settings||state.globalSaving||state.globalDownloading)return;
+    const view=state.viewVersion;
+    state.globalDownloading=true;render();
+    txt($('settings-status'),tr('正在下载并校验官方核心…','Downloading and verifying official core…'));
+    try{
+      const result=await post('settings/core/download',{});
+      if(view!==state.viewVersion)return;
+      const data=await request('settings',{},true);
+      if(view!==state.viewVersion)return;
+      coreOptions(data);
+      if(!state.settings.options.some(x=>x.path===result?.core_path))throw Error();
+      $('core-choice').value=result.core_path;
+      txt($('settings-status'),tr('官方核心已下载并选中，请保存设置以启用。','Official core downloaded and selected. Save settings to enable it.'));
+    }catch{if(view===state.viewVersion)txt($('settings-status'),tr('下载失败，请检查已保存的下载代理或返回后重试。','Download failed. Check the saved download proxy or go back and try again.'))}
+    finally{state.globalDownloading=false;render()}
+  });
+  $('global-form').addEventListener('submit',async e=>{
+    e.preventDefault();if(state.view!=='global'||!state.settings||state.globalSaving||state.globalDownloading)return;
+    const language=$('language-choice').value;
+    if(!languages.includes(language)||!state.settings.options?.some(x=>x.path===$('core-choice').value))return;
+    const view=state.viewVersion;
+    state.globalSaving=true;state.globalVersion++;render();
+    try{
+      const data=await post('settings',{core_path:$('core-choice').value,download_proxy:$('download-proxy').value.trim(),language});
+      state.language=languages.includes(data?.language)?data.language:language;applyLanguage();
+      if(view===state.viewVersion){
+        if(typeof data?.core_path==='string')coreOptions(data);
+        if(typeof data?.download_proxy==='string')$('download-proxy').value=data.download_proxy;
+        $('language-choice').value=state.language;
+        txt($('settings-status'),tr('已保存设置。','Settings saved.'));
+      }
+    }catch{if(view===state.viewVersion)txt($('settings-status'),tr('保存失败，请检查下载代理设置。','Could not save. Check the download proxy settings.'))}
+    finally{state.globalSaving=false;render()}
+  });
+  $('instance-form').addEventListener('submit',async e=>{
+    e.preventDefault();const item=selected(),original=state.settings;
+    if(state.view!=='instance'||!item||!original||state.busy.has(item.id))return;
+    const name=$('instance-edit-name').value.trim(),proxy_port=Number($('instance-edit-port').value),allow_lan=$('instance-edit-lan').checked;
+    const message=$('settings-status'),view=state.viewVersion;
+    const source=$('instance-edit-source').value.trim(),sourceChanged=source!==original.source;
+    if(!name||!Number.isInteger(proxy_port)||proxy_port<1024||proxy_port>65535){txt(message,tr('请输入名称和有效端口。','Enter a name and a valid port.'));return}
+    if(item.running&&(proxy_port!==original.proxy_port||allow_lan!==original.allow_lan)){
+      txt(message,tr('请先停止实例，再修改端口或 LAN 设置。','Stop this instance before changing its port or LAN access.'));return;
+    }
+    if(sourceChanged&&(proxy_port!==original.proxy_port||allow_lan!==original.allow_lan)){
+      txt(message,tr('请分开保存订阅地址与端口或 LAN 设置。','Save the subscription URL and port or LAN changes separately.'));return;
+    }
+    state.busy.add(item.id);render();
+    try{
+      await post(instancePath(item.id,'settings'),{name,proxy_port,allow_lan,...(sourceChanged?{source}:{})});
+      await load(true);
+      if(view===state.viewVersion){state.settings={name,proxy_port,allow_lan,source};txt(message,sourceChanged?tr('订阅地址已保存，点击“更新订阅”生效。','Subscription URL saved. Click Update subscription to apply.'):tr('已保存设置。','Settings saved.'))}
+    }catch(e){if(view===state.viewVersion)txt(message,e.code==='invalid_source'?tr('订阅地址无效，请使用不含用户名、密码或片段的 HTTP/HTTPS 地址。','Invalid subscription URL. Use HTTP/HTTPS without credentials or a fragment.'):e.code==='source_network_conflict'?tr('请分开保存订阅地址与端口或 LAN 设置。','Save the subscription URL and port or LAN changes separately.'):tr('保存失败，请检查订阅地址、端口和运行状态。','Could not save. Check the subscription URL, port and running status.'))}
+    finally{state.busy.delete(item.id);render()}
+  });
+  $('mode').addEventListener('change',async()=>{
+    const item=selected(),mode=$('mode').value,view=state.viewVersion;
+    if(!item||$('mode').disabled||!modes.includes(mode)||mode===state.nodeData?.mode)return;
+    state.busy.add(item.id);render();
+    try{
+      await post(instancePath(item.id,'mode'),{mode});
+      if(item.id===state.selected)await refreshNodes();
+    }catch{if(view===state.viewVersion)txt($('notice'),tr('切换模式失败。','Could not change mode.'))}
+    finally{state.busy.delete(item.id);render()}
+  });
+  $('measure').addEventListener('click',async()=>{
+    if($('measure').disabled||!state.nodeData)return;
+    const id=state.selected,view=state.viewVersion,version=state.nodeVersion;
+    const current=()=>view===state.viewVersion&&version===state.nodeVersion;
+    const nodes=new Set(state.nodeData.nodes.map(node=>node.name));
+    const names=new Set(visibleNodes().visible.filter(name=>nodes.has(name)));
+    state.measuring=true;for(const name of names)state.delays.delete(name);renderPolicies();
+    try{
+      // 切换实例或刷新后停止旧队列；始终等上一条测速结束才发下一条。
+      for(const node of names){
+        if(!current()||state.busy.has(id))break;
+        let delay=null;
+        try{const data=await post(instancePath(id,'delay'),{node});if(Number.isFinite(data?.delay)&&data.delay>0)delay=data.delay}catch(e){if(e.status===403){if(current()){state.nodeVersion++;txt($('notice'),forbidden())}break}}
+        if(!current())break;
+        state.delays.set(node,delay);renderNodes();
+      }
+    }finally{state.measuring=false;renderPolicies()}
+  });
+  async function updateSubscription(item,source){
+    if(!item||state.busy.has(item.id))return;
+    const view=state.viewVersion,message=source?$('settings-status'):$('notice');
+    state.busy.add(item.id);render();txt(message,tr('正在更新订阅…','Updating subscription…'));
+    try{
+      await post(instancePath(item.id,'update'),source?{source}:{});
+      state.missingSource.delete(item.id);
+      clearInstanceDelays(item.id);
+      if(item.id===state.selected)await refreshNodes();
+      if(view===state.viewVersion){
+        if(source)setView('home');
+        txt($('notice'),tr('订阅已更新。','Subscription updated.'));
+      }
+    }catch(e){
+      // code=source_required 之外再按清单里的 has_source 兜底，网关剥掉响应体时也能提示补填。
+      const missing=e.missingSource||(e.status===400&&item.has_source===false);
+      if(missing)state.missingSource.add(item.id);
+      if(view===state.viewVersion)txt(message,e.status===403?forbidden():e.code==='network_error'?tr('网络连接失败，请检查网络后重试。','Network connection failed. Check the network and retry.'):missing?tr('此实例未保存订阅地址，请补填后重试。','This instance has no saved subscription URL. Enter it to retry.'):[400,422].includes(e.status)?tr('更新订阅失败：后端校验未通过，请检查订阅格式、端口和配置。','Update failed backend validation. Check the subscription format, port and configuration.'):tr('更新订阅失败，请检查订阅是否可用。','Could not update. Check that the subscription is available.'));
+    }finally{state.busy.delete(item.id);render()}
+  }
+  $('update').addEventListener('click',()=>updateSubscription(selected()));
+  $('refill-source').addEventListener('click',()=>{if(state.missingSource.has(state.selected))return openSettings('source')});
+  $('subscription-form').addEventListener('submit',e=>{
+    e.preventDefault();if(state.view!=='source'||$('save-source').disabled)return;
+    const source=$('update-source').value.trim();
+    if(!/^https?:\/\//i.test(source)){txt($('settings-status'),tr('订阅地址必须以 HTTP 或 HTTPS 开头','Subscription URL must use HTTP or HTTPS'));return}
+    $('update-source').value='';return updateSubscription(selected(),source);
+  });
+  $('power').addEventListener('click',()=>{const item=selected();if(item)return mutate(item,item.running?'stop':'start')});
+  $('delete').addEventListener('click',()=>{const item=selected();if(item&&!item.running)return mutate(item,'delete')});
+  for(const id of ['add','empty-add'])$(id).addEventListener('click',()=>$('create').showModal());
+  for(const id of ['close-create','cancel-create'])$(id).addEventListener('click',()=>$('create').close());
+  $('create').addEventListener('close',()=>{$('source').value='';txt($('form-error'),'')});
+  $('create-form').addEventListener('submit',async e=>{
+    e.preventDefault();const button=$('create-button');if(button.disabled)return;
+    const source=$('source').value.trim();
+    if(!/^https?:\/\//i.test(source)){txt($('form-error'),tr('订阅地址必须以 HTTP 或 HTTPS 开头','Subscription URL must use HTTP or HTTPS'));return}
+    const port=$('port').value,body={name:$('name').value.trim(),source,allow_lan:$('lan').checked};if(port)body.proxy_port=Number(port);
+    button.disabled=true;txt($('form-error'),'');
+    try{await post('instances',body);$('create-form').reset();$('create').close();await load(true)}
+    catch(e){
+      const messages={
+        port_conflict:tr('端口已被占用，请更换端口或留空自动分配。','Port is already in use. Choose another port or leave it blank.'),
+        invalid_source:tr('订阅地址无效，请使用不含用户名、密码或片段的 HTTP/HTTPS 地址。','Invalid subscription URL. Use HTTP/HTTPS without credentials or a fragment.'),
+        subscription_fetch_failed:tr('订阅拉取失败，请检查订阅是否可用及下载代理设置。','Could not fetch the subscription. Check its availability and download proxy settings.'),
+        invalid_config:tr('订阅解析失败或配置不受支持。请使用受限的内联 Mihomo/Clash YAML，不支持外部提供器、listeners 或 Base64/URI 列表。','Subscription parsing failed or the configuration is unsupported. Use restricted inline Mihomo/Clash YAML, not external providers, listeners or Base64/URI lists.'),
+        network_error:tr('网络连接失败，请检查网络后重试。','Network connection failed. Check the network and retry.'),
+      };
+      if($('create').open)txt($('form-error'),e.status===403?forbidden():messages[e.code]||tr('创建失败，请检查名称、端口或稍后重试。','Could not create. Check the name and port or retry later.'));
+    }finally{button.disabled=false}
+  });
+  function applyLanguage(){
+    document.documentElement.lang=tr('zh-CN','en');document.title=tr('Mihomo 实例管理','Mihomo instances');
+    document.querySelectorAll('[data-zh]').forEach(node=>txt(node,tr(node.dataset.zh,node.dataset.en)));
+    for(const [id,zh,en] of [['port','自动','Automatic'],['search','搜索节点','Search nodes']])$(id).setAttribute('placeholder',tr(zh,en));
+    $('search').setAttribute('aria-label',tr('搜索节点','Search nodes'));
+    render();
+  }
+  $('language-choice').value=state.language;applyLanguage();
+  $('refresh').addEventListener('click',()=>state.view==='home'?load():openSettings(state.view));$('search').addEventListener('input',renderNodes);
+  window.FnosUI={api,request,load};load();readGlobal().catch(()=>{});
+})();
+</script></body></html>
