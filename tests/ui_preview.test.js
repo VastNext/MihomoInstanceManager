@@ -19,7 +19,8 @@ const HOOK = `
   loadAppSettings, saveDownloadProxy, openCreate,
   t, EN, applyLanguage, saveLanguage, init, render, settingsView, mainView, otherView,
   submitCreate, renderCore, confirmBox, deleteInstance, saveSettings, installCore,
-  summaryMetric, portError, updateSummaryDom, openErrorDialog, loadLog, call,
+  summaryMetric, portError, updateSummaryDom, openErrorDialog, loadLog, pollDyn, call,
+  pickNode, loadProxies, selectInstance, refreshInstances, togglePower, bind,
   setLanguage: v => { uiLanguage = v; },
   setPage: v => { page = v; },
   setRules: v => { rules = v; },
@@ -27,14 +28,17 @@ const HOOK = `
   setDyn: v => { dyn = v; },
   getEl: id => $(id),
   setInstances: v => { instances = v; },
+  getInstances: () => instances,
   setCurrent: v => { current = v; },
   setTab: v => { tab = v; },
   setGroup: v => { groupName = v; },
   setProxyData: v => { proxyData = v; },
   setCall: fn => { call = fn; },
-  setLatency: v => { latency = v; },
-  bumpGen: () => { latencyGen++; },
-  getState: () => ({ latency: { ...latency }, busy: latencyBusy, gen: latencyGen }),
+  setBusy: id => { busyIds.add(id); },
+  setUpdating: id => { updatingIds.add(id); },
+  setLatency: v => { delayState().latency = v; },
+  bumpGen: () => { delayState().gen++; },
+  getState: (id=current) => ({ latency: { ...delayState(id).latency }, busy: delayState(id).busy, gen: delayState(id).gen }),
 };
 `;
 
@@ -63,15 +67,30 @@ function makeElement(id) {
   return el;
 }
 
-function loadUi() {
+function loadUi(trackView = false) {
   const elements = new Map();
+  const viewElements = new Map();
+  const dynamicIds = new Set([...script.matchAll(/\bid="([\w-]+)"/g)].map(m => m[1]));
+  const main = makeElement('main');
+  let markup = '';
+  if (trackView) Object.defineProperty(main, 'innerHTML', {
+    get: () => markup,
+    set(value) {
+      markup = value;
+      viewElements.clear();
+      for (const [, id] of value.matchAll(/\bid="([\w-]+)"/g)) viewElements.set(id, makeElement(id));
+    },
+  });
+  elements.set('main', main);
   const document = {
     documentElement: { lang: '' },
     getElementById(id) {
+      if (trackView && dynamicIds.has(id)) return viewElements.get(id) || null;
       if (!elements.has(id)) elements.set(id, makeElement(id));
       return elements.get(id);
     },
     querySelectorAll(selector) {
+      if (selector === '[data-group]') return [...viewElements.values()].filter(el => el.dataset.group);
       return [...elements.values()].filter(el => selector === '[data-i18n]' ? el.dataset.i18n :
         selector.startsWith('[data-i18n-') && el[selector.slice(1, -1)]);
     },
@@ -243,6 +262,130 @@ test('英文删除确认保留用户名称，取消不调用后端', async () =>
   assert.equal(calls, 0);
 });
 
+test('实例首页明确展示删除入口且点击后需要确认', async () => {
+  const ui = readyUi(true);
+  ui.setInstances([{ ...instance, running: false }]);
+  ui.render();
+  assert.match(ui.getEl('main').innerHTML, /id="delete-instance"[^>]*>删除实例/);
+  const calls = [];
+  ui.setCall(async name => { calls.push(name); return []; });
+  const done = ui.getEl('delete-instance').onclick();
+  assert.equal(ui.getEl('confirm-title').textContent, '删除实例');
+  assert.equal(calls.length, 0);
+  ui.getEl('confirm-ok').onclick();
+  await done;
+  assert.deepEqual(calls, ['delete_instance', 'list_instances']);
+});
+
+test('已停止实例的删除按钮紧邻实例设置左侧且同属标题操作区', () => {
+  const ui = readyUi();
+  const markup = ui.mainView({ ...instance, running: false });
+  assert.match(markup, /<div class="flex"><button id="delete-instance"[^>]*>删除实例…<\/button><button id="edit">/);
+  assert.equal((markup.match(/id="delete-instance"/g) || []).length, 1);
+});
+
+for (const state of ['stopped', 'running', 'starting', 'stopping']) {
+  test(`首页和实例设置删除入口显示遵循 ${state} 状态`, () => {
+    const ui = readyUi();
+    const x = { ...instance, running: state === 'running' || state === 'stopping' };
+    ui.setInstances([x]);
+    if (state === 'starting' || state === 'stopping') ui.setBusy(x.id);
+    ui.setTab('设置');
+    const main = ui.mainView(x);
+    const settings = ui.otherView(x);
+    if (state === 'stopped') {
+      assert.match(main, /id="delete-instance"/);
+      assert.match(settings, /id="delete"/);
+    } else {
+      assert.doesNotMatch(main, /id="delete-instance"|id="delete"/);
+      assert.doesNotMatch(settings, /id="delete"/);
+    }
+  });
+}
+
+test('已停止实例更新期间两个删除入口禁用且不弹确认或调用后端', async () => {
+  const ui = readyUi();
+  const x = { ...instance, running: false };
+  ui.setInstances([x]);
+  ui.setUpdating(x.id);
+  ui.setTab('设置');
+  assert.match(ui.mainView(x), /id="delete-instance"[^>]*\bdisabled\b/);
+  assert.match(ui.otherView(x), /id="delete"[^>]*\bdisabled\b/);
+  ui.setCall(async () => { assert.fail('更新期间不能删除实例'); });
+  await ui.deleteInstance(x.id);
+  assert.equal(ui.getEl('confirm-title').textContent, '');
+});
+
+test('设置按需加载订阅真实地址，不写入实例列表并提交来源', async () => {
+  const ui = readyUi(true);
+  const calls = [];
+  ui.setCall(async (name, ...args) => {
+    calls.push([name, ...args]);
+    if (name === 'get_instance_settings') return { source_type: 'url', source: 'https://example.com/old?key=example' };
+    if (name === 'list_instances') return [instance];
+  });
+  ui.setTab('设置'); ui.render(); await tick();
+  assert.equal(ui.getEl('edit-source').value, 'https://example.com/old?key=example');
+  ui.getEl('edit-name').value = instance.name;
+  ui.getEl('edit-port').value = instance.proxy_port;
+  ui.getEl('edit-control').value = instance.controller_port;
+  ui.getEl('edit-source').value = ' https://example.org/new ';
+  await ui.saveSettings(instance);
+  assert.deepEqual(calls.find(x => x[0] === 'save_settings'),
+    ['save_settings', instance.id, instance.name, instance.proxy_port, instance.controller_port, 'https://example.org/new']);
+  assert.match(ui.getEl('toast').textContent, /更新订阅/);
+  assert.doesNotMatch(ui.mainView(instance), /example\.org/);
+});
+
+test('本地文件设置没有订阅地址输入框', () => {
+  const ui = readyUi(); ui.setTab('设置');
+  assert.doesNotMatch(ui.otherView({ ...instance, source_type: 'file' }), /id="edit-source"/);
+});
+
+test('订阅地址读取失败不能覆盖来源，迟到响应不能污染其他实例设置', async () => {
+  const ui = readyUi(true);
+  const calls = [];
+  ui.setCall(async name => { calls.push(name); throw new Error('读取失败'); });
+  ui.setTab('设置'); ui.render(); await tick();
+  ui.getEl('edit-name').value = instance.name;
+  ui.getEl('edit-port').value = instance.proxy_port;
+  ui.getEl('edit-control').value = instance.controller_port;
+  await ui.saveSettings(instance);
+  assert.ok(!calls.includes('save_settings'));
+  assert.match(ui.getEl('settings-error').textContent, /重新打开/);
+
+  let resolveOld;
+  ui.setCall(() => new Promise(resolve => { resolveOld = resolve; }));
+  ui.render();
+  const other = { ...instance, id: 'b', source_type: 'file' };
+  ui.setInstances([instance, other]); ui.setCurrent('b'); ui.render();
+  resolveOld({ source_type: 'url', source: 'https://example.org/old' });
+  await tick();
+  assert.equal(ui.getEl('edit-source'), null);
+  assert.doesNotMatch(ui.getEl('main').innerHTML, /example\.org/);
+});
+
+test('非法订阅地址不保存，保存失败保留用户输入和错误', async () => {
+  const ui = readyUi(true);
+  let saves = 0;
+  ui.setCall(async name => {
+    if (name === 'get_instance_settings') return { source_type: 'url', source: 'https://example.org/old' };
+    if (name === 'save_settings') { saves++; throw new Error('写入失败'); }
+  });
+  ui.setTab('设置'); ui.render(); await tick();
+  ui.getEl('edit-name').value = instance.name;
+  ui.getEl('edit-port').value = instance.proxy_port;
+  ui.getEl('edit-control').value = instance.controller_port;
+  ui.getEl('edit-source').value = 'file:///local';
+  await ui.saveSettings(instance);
+  assert.equal(saves, 0);
+  ui.getEl('edit-source').value = 'https://example.org?key=example';
+  await ui.saveSettings(instance);
+  assert.equal(saves, 1);
+  assert.equal(ui.getEl('settings-error').textContent, '写入失败');
+  assert.equal(ui.getEl('edit-source').value, 'https://example.org?key=example');
+});
+
 test('英文测速进度、汇总和失败提示不漏译', async () => {
   const ui = readyUi(); ui.setLanguage('en');
   ui.setCall(async () => ({ status: 'timeout' }));
@@ -275,8 +418,8 @@ test('表单使用应用自己的本地化校验，不依赖浏览器系统语�
   assert.match(script, /id="settings" novalidate/);
 });
 
-function readyUi() {
-  const ui = loadUi();
+function readyUi(trackView) {
+  const ui = loadUi(trackView);
   ui.setInstances([instance]);
   ui.setCurrent(instance.id);
   ui.setTab('代理');
@@ -315,6 +458,97 @@ test('侧栏包含固定全局设置入口，关闭行为移入全局设置页',
   assert.match(script, /<option value="exit">/);
   assert.match(script, /<option value="tray">/);
   assert.match(script, /id="close-behavior-status"/);
+});
+
+test('全局设置返回按钮保留当前实例和标签，且中英文均可见', async () => {
+  const ui = readyUi(true);
+  let language = 'zh-CN';
+  ui.setCall(async name => {
+    if (name === 'get_app_settings') return { resolved_language: language };
+    if (name === 'get_close_behavior') return 'exit';
+    if (name === 'read_log') return 'instance log';
+  });
+  ui.setTab('日志');
+  ui.render();
+  for (const [locale, label] of [['zh-CN', '返回工作区'], ['en', 'Back to Workspace']]) {
+    language = locale;
+    ui.setLanguage(locale);
+    ui.getEl('nav-settings').onclick();
+    assert.match(ui.getEl('main').innerHTML, new RegExp(`id="settings-back"[^>]*>[\\s\\S]*?${label}</button>`));
+    ui.getEl('settings-back').onclick();
+    await tick();
+    assert.equal(ui.getEl('breadcrumb').textContent, instance.name);
+    assert.equal(ui.getEl('log-box').textContent, 'instance log');
+  }
+});
+
+test('没有实例时仍可从全局设置返回空工作区', () => {
+  const ui = loadUi(true);
+  ui.setCall(async () => ({}));
+  ui.render();
+  ui.getEl('nav-settings').onclick();
+  assert.ok(ui.getEl('settings-back'));
+  ui.getEl('settings-back').onclick();
+  assert.ok(ui.getEl('empty-add'));
+  assert.equal(ui.getEl('settings-back'), null);
+});
+
+test('进入全局设置后，迟到的日志响应不会写入已卸载的页面', async () => {
+  const ui = readyUi(true);
+  let finishLog;
+  ui.setCall(async name => {
+    if (name === 'read_log') return new Promise(resolve => { finishLog = resolve; });
+    return name === 'get_close_behavior' ? 'exit' : {};
+  });
+  ui.setTab('日志');
+  ui.render();
+  const pending = ui.loadLog();
+  ui.getEl('nav-settings').onclick();
+  finishLog('old log');
+  await pending;
+  assert.equal(ui.getEl('log-box'), null);
+});
+
+test('连接轮询完成时不重绘全局设置或清除未保存的输入', async () => {
+  const ui = readyUi(true);
+  let finishPoll;
+  ui.setCall(async name => {
+    if (name === 'dynamic') return new Promise(resolve => { finishPoll = resolve; });
+    return name === 'get_close_behavior' ? 'exit' : {};
+  });
+  ui.render();
+  ui.setTab('连接');
+  const pending = ui.pollDyn();
+  ui.getEl('nav-settings').onclick();
+  await tick();
+  const input = ui.getEl('download-proxy');
+  input.value = 'http://127.0.0.1:17890';
+  finishPoll({ down: 1, up: 0, count: 0, list: [] });
+  await pending;
+  assert.equal(ui.getEl('download-proxy'), input);
+  assert.equal(input.value, 'http://127.0.0.1:17890');
+});
+
+test('快速返回并重进设置时，旧读取不能覆盖新页面或语言', async () => {
+  const ui = readyUi(true);
+  const appReads = [], closeReads = [];
+  ui.setCall(name => new Promise(resolve => {
+    (name === 'get_app_settings' ? appReads : closeReads).push(resolve);
+  }));
+  ui.render();
+  ui.getEl('nav-settings').onclick();
+  assert.ok(ui.getEl('settings-back'));
+  ui.getEl('settings-back').onclick();
+  ui.getEl('nav-settings').onclick();
+  appReads[1]({ resolved_language: 'zh-CN', download_proxy: '' });
+  closeReads[1]('tray');
+  await tick();
+  appReads[0]({ resolved_language: 'en', download_proxy: 'http://old:7890' });
+  closeReads[0]('exit');
+  await tick();
+  assert.equal(ui.getLanguage(), 'zh-CN');
+  assert.equal(ui.getEl('download-proxy').value, '');
+  assert.equal(ui.getEl('close-behavior').value, 'tray');
 });
 
 test('normalizeDelayResult 规范化各状态', () => {
@@ -411,7 +645,7 @@ test('批量测试逐节点调用 test_node_delay，并发不超过 4 并汇总�
   assert.match(ui.getEl('toast').textContent, /成功 3 · 超时 1 · 失败 1/);
 });
 
-test('切换实例后，进行中的批量结果全部丢弃', async () => {
+test('切换实例后，进行中的批量结果不能污染其他实例', async () => {
   const ui = readyUi();
   const pending = [];
   ui.setCall((name, id, node) => new Promise(resolve => {
@@ -455,7 +689,7 @@ test('单节点点击重新测试只更新该节点', async () => {
   assert.equal(state.latency.n2.delay, 60);
 });
 
-test('单节点测试在实例切换后丢弃结果', async () => {
+test('单节点测试在失效后丢弃结果', async () => {
   const ui = readyUi();
   let resolveCall;
   ui.setCall(() => new Promise(resolve => { resolveCall = resolve; }));
@@ -465,7 +699,235 @@ test('单节点测试在实例切换后丢弃结果', async () => {
   ui.bumpGen();
   resolveCall({ status: 'ok', delay: 10 });
   await done;
-  assert.notEqual(ui.getState().latency.n1.status, 'ok');
+  assert.notEqual(ui.getState().latency.n1?.status, 'ok');
+});
+
+test('延迟回归：切换节点刷新策略仍保留成功、超时和失败结果', async () => {
+  const ui = readyUi(true);
+  const results = { n1: { status: 'ok', delay: 42 }, n2: { status: 'timeout' }, n3: { status: 'error', error: '失败原因' } };
+  ui.setLatency(results);
+  const calls = [];
+  ui.setCall(async (name, ...args) => {
+    calls.push([name, ...args]);
+    if (name === 'proxies') return { ...proxyData, groups: [{ ...proxyData.groups[0], now: 'n2' }] };
+  });
+  await ui.pickNode('n2');
+  assert.deepEqual(JSON.parse(JSON.stringify(ui.getState().latency)), results);
+  assert.match(ui.getEl('nodes').innerHTML, /42 ms/);
+  assert.deepEqual(calls.map(x => x[0]), ['choose_node', 'proxies']);
+});
+
+test('延迟回归：实例来回切换隔离同名节点，页面和策略刷新不清除结果', async () => {
+  const ui = readyUi(true);
+  ui.setInstances([instance, { ...instance, id: 'b' }]);
+  ui.setCall(async name => name === 'proxies' ? proxyData : {});
+  ui.setLatency({ n1: { status: 'ok', delay: 42 } });
+  await ui.selectInstance('b'); await tick();
+  assert.equal(ui.getState().latency.n1, undefined);
+  await ui.retestNode('n1');
+  await ui.selectInstance('a'); await tick();
+  assert.equal(ui.getState().latency.n1?.delay, 42);
+  ui.getEl('nav-settings').onclick(); ui.getEl('settings-back').onclick();
+  await ui.loadProxies();
+  assert.equal(ui.getState().latency.n1?.delay, 42);
+});
+
+test('延迟回归：策略组点击保留全部节点结果', () => {
+  const ui = readyUi(true); ui.render();
+  const group = ui.getEl('nodes'); group.dataset.group = '另一个组';
+  ui.setLatency({ n1: { status: 'ok', delay: 42 } });
+  ui.bind(); group.onclick();
+  assert.equal(ui.getState().latency.n1?.delay, 42);
+});
+
+test('延迟回归：新批量测试清除本实例旧组结果，不清除其它实例', async () => {
+  const ui = readyUi();
+  ui.setInstances([instance, { ...instance, id: 'b' }]);
+  ui.setCall(async name => name === 'proxies' ? proxyData : { status: 'ok', delay: 7 });
+  ui.setLatency({ old: { status: 'ok', delay: 99 } });
+  await ui.selectInstance('b'); await tick();
+  await ui.retestNode('n1');
+  await ui.selectInstance('a'); await tick();
+  await ui.testDelay();
+  assert.equal(ui.getState().latency.old, undefined);
+  await ui.selectInstance('b'); await tick();
+  assert.equal(ui.getState().latency.n1?.delay, 7);
+});
+
+test('延迟回归：停止操作等待中切换实例，只失效被停止实例', async () => {
+  const ui = readyUi();
+  const other = { ...instance, id: 'b' };
+  ui.setInstances([instance, other]);
+  let stop;
+  ui.setCall(async name => {
+    if (name === 'stop_instance') return new Promise(resolve => { stop = resolve; });
+    if (name === 'list_instances') return [{ ...instance, running: false }, other];
+    if (name === 'proxies') return proxyData;
+    return { status: 'ok', delay: 18 };
+  });
+  ui.setLatency({ n1: { status: 'ok', delay: 42 } });
+  const pending = ui.togglePower();
+  await ui.selectInstance('b'); await tick(); await ui.retestNode('n1');
+  stop(true); await pending;
+  assert.equal(ui.getState().latency.n1?.delay, 18);
+  await ui.selectInstance('a');
+  assert.equal(ui.getState().latency.n1, undefined);
+});
+
+test('延迟回归：停止重启后迟到的单节点响应不能覆盖新结果', async () => {
+  const ui = readyUi();
+  let running = true, finishOld;
+  ui.setCall(async name => {
+    if (name === 'test_node_delay') return new Promise(resolve => { finishOld = resolve; });
+    if (name === 'stop_instance') running = false;
+    if (name === 'start_instance') running = true;
+    if (name === 'list_instances') return [{ ...instance, running }];
+    if (name === 'proxies') return proxyData;
+    return true;
+  });
+  const pending = ui.retestNode('n1'); await tick();
+  await ui.togglePower(); await ui.togglePower(); await tick();
+  assert.equal(ui.getState().latency.n1, undefined);
+  ui.setLatency({ n1: { status: 'ok', delay: 8 } });
+  finishOld({ status: 'ok', delay: 999 }); await pending;
+  assert.equal(ui.getState().latency.n1.delay, 8);
+});
+
+test('延迟回归：轮询观察停止时失效后台实例，列表读取失败不清缓存', async () => {
+  const ui = readyUi();
+  const other = { ...instance, id: 'b' };
+  ui.setInstances([instance, other]);
+  ui.setLatency({ n1: { status: 'ok', delay: 42 } });
+  ui.setCall(async name => name === 'proxies' ? proxyData : { status: 'ok', delay: 18 });
+  await ui.selectInstance('b'); await tick(); await ui.retestNode('n1');
+  ui.setCall(async name => {
+    if (name === 'list_instances') return [{ ...instance, running: false }, other];
+    return { down: 0, up: 0, count: 0, list: [] };
+  });
+  await ui.pollDyn();
+  assert.equal(ui.getState().latency.n1?.delay, 18);
+  assert.equal(ui.getState('a').latency.n1, undefined);
+  ui.setCall(async () => { throw new Error('暂时不可用'); });
+  await ui.refreshInstances();
+  assert.equal(ui.getState().latency.n1?.delay, 18);
+  await ui.selectInstance('a');
+  assert.equal(ui.getState().latency.n1, undefined);
+});
+
+test('延迟回归：切换实例后后台测速完成仍归属原实例', async () => {
+  const ui = readyUi();
+  ui.setInstances([instance, { ...instance, id: 'b' }]);
+  let finish;
+  ui.setCall(async name => {
+    if (name === 'proxies') return proxyData;
+    return new Promise(resolve => { finish = resolve; });
+  });
+  const pending = ui.retestNode('n1'); await tick();
+  await ui.selectInstance('b'); await tick();
+  finish({ status: 'ok', delay: 42 }); await pending;
+  assert.equal(ui.getState().latency.n1, undefined);
+  await ui.selectInstance('a'); await tick();
+  assert.equal(ui.getState().latency.n1?.delay, 42);
+});
+
+test('延迟回归：停止后批量迟到响应不继续队列，重启仍无旧结果', async () => {
+  const ui = readyUi();
+  let running = true;
+  const pending = [];
+  ui.setCall(async name => {
+    if (name === 'test_node_delay') return new Promise(resolve => pending.push(resolve));
+    if (name === 'stop_instance') running = false;
+    if (name === 'start_instance') running = true;
+    if (name === 'list_instances') return [{ ...instance, running }];
+    if (name === 'proxies') return proxyData;
+    return true;
+  });
+  const done = ui.testDelay(); await tick();
+  assert.equal(pending.length, 4);
+  await ui.togglePower(); await ui.togglePower(); await tick();
+  for (const finish of pending) finish({ status: 'ok', delay: 999 });
+  await done;
+  assert.equal(pending.length, 4);
+  assert.equal(Object.keys(ui.getState().latency).length, 0);
+  assert.equal(ui.getState().busy, false);
+});
+
+test('延迟回归：新测试令牌阻止旧单节点响应覆盖新批量结果', async () => {
+  const ui = readyUi();
+  let finish;
+  ui.setCall(() => new Promise(resolve => { finish = resolve; }));
+  const pending = ui.retestNode('n1'); await tick();
+  ui.setCall(async () => ({ status: 'ok', delay: 8 }));
+  await ui.testDelay();
+  finish({ status: 'ok', delay: 999 }); await pending;
+  assert.equal(ui.getState().latency.n1.delay, 8);
+});
+
+test('延迟复审：轮询观察停止后代理页清除旧毫秒和测试中显示', async () => {
+  for (const testing of [false, true]) {
+    const ui = readyUi(true);
+    const finishes = [];
+    ui.setCall(async name => {
+      if (name === 'test_node_delay') return new Promise(resolve => { finishes.push(resolve); });
+      if (name === 'list_instances') return [{ ...instance, running: false }];
+      throw new Error('停止后不应读取连接');
+    });
+    let pending;
+    if (testing) pending = ui.testDelay();
+    else { ui.setLatency({ n1: { status: 'ok', delay: 42 } }); ui.render(); }
+    assert.match(testing ? ui.getEl('main').innerHTML : ui.getEl('nodes').innerHTML,
+      testing ? /测试中/ : /42 ms/);
+    await ui.pollDyn();
+    assert.doesNotMatch(ui.getEl('nodes').innerHTML, /42 ms|测试中/);
+    assert.doesNotMatch(ui.getEl('main').innerHTML, /测试中…/);
+    assert.match(ui.getEl('main').innerHTML, /id="test"[^>]*disabled/);
+    assert.match(ui.getEl('main').innerHTML, /核心未运行/);
+    if (pending) { for (const finish of finishes) finish({ status: 'ok', delay: 999 }); await pending; }
+  }
+});
+
+test('延迟复审：启动前旧列表晚到不回退运行状态或清除新测速', async () => {
+  const ui = readyUi(true);
+  ui.setInstances([{ ...instance, running: false }]);
+  let finishOld, reads = 0;
+  ui.setCall(async name => {
+    if (name === 'list_instances') {
+      if (++reads === 1) return new Promise(resolve => { finishOld = resolve; });
+      return [instance];
+    }
+    if (name === 'proxies') return proxyData;
+    if (name === 'test_node_delay') return { status: 'ok', delay: 8 };
+    return true;
+  });
+  const old = ui.refreshInstances();
+  await ui.togglePower(); await tick();
+  await ui.retestNode('n1');
+  assert.equal(ui.getState().latency.n1.delay, 8);
+  finishOld([{ ...instance, running: false }]); await old;
+  assert.equal(ui.getInstances()[0].running, true);
+  assert.equal(ui.getState().latency.n1?.delay, 8);
+});
+
+test('延迟复审：电源操作开始即拒绝此前列表，旧错误不提示', async () => {
+  for (const rejectOld of [false, true]) {
+    const ui = readyUi();
+    let finishOld, failOld, finishStop;
+    ui.setCall(async name => {
+      if (name === 'list_instances') return new Promise((resolve, reject) => { finishOld = resolve; failOld = reject; });
+      if (name === 'stop_instance') return new Promise(resolve => { finishStop = resolve; });
+      if (name === 'proxies') return proxyData;
+    });
+    const old = ui.refreshInstances();
+    const stop = ui.togglePower();
+    ui.getEl('toast').textContent = '';
+    if (rejectOld) failOld(new Error('旧列表错误'));
+    else finishOld([{ ...instance, running: false }]);
+    await old;
+    assert.equal(ui.getInstances()[0].running, true);
+    assert.notEqual(ui.getEl('toast').textContent, '旧列表错误');
+    ui.setCall(async () => [{ ...instance, running: false }]);
+    finishStop(true); await stop;
+  }
 });
 
 test('关闭行为：桥接就绪后读取并写入选择框', async () => {

@@ -49,8 +49,11 @@ function applyLanguage(){
  }
 }
 Object.assign(EN,{
+ '仅保存订阅地址，不修改当前配置；点击“更新订阅”后应用。请与端口分开保存。':'Only saves the subscription URL; current configuration stays unchanged. Click Update Subscription to apply. Save port changes separately.',
+ '无法读取订阅地址，请重新打开实例设置。':'Could not load the subscription URL. Reopen instance settings.',
+ '实例设置已保存；订阅地址将在点击“更新订阅”后应用。':'Instance settings saved. Click Update Subscription to apply the subscription URL.',
  '端口必须是 1–65535 的整数。':'Ports must be integers from 1 to 65535.',
- '多实例':'Multi-Instance','工作空间':'Workspace','⚙ 全局设置':'⚙ Settings','实例列表':'Instances','打开全局设置':'Open settings','关闭':'Close',
+ '多实例':'Multi-Instance','工作空间':'Workspace','返回工作区':'Back to Workspace','⚙ 全局设置':'⚙ Settings','实例列表':'Instances','打开全局设置':'Open settings','关闭':'Close',
  '独立订阅、独立端口、独立进程。不会影响其他实例。':'Independent subscriptions, ports and processes. Other instances are unaffected.',
  '例如：开发工具':'For example: Development tools','订阅需返回 Mihomo/Clash YAML；配置仅保存在本机用户目录。':'The subscription must return Mihomo/Clash YAML. Configuration is stored only in the local data directory.',
  '本地配置':'Local configuration','尚未选择文件':'No file selected','选择本机 YAML 配置文件；保存前不会读取文件内容之外的数据。':'Select a local YAML configuration file. Only the selected file is read when saving.',
@@ -132,9 +135,9 @@ const DOWNLOAD_PROXY_DEFAULT='http://127.0.0.1:7890';
 const DOWNLOAD_PROXY_PRESETS=[['本机代理 7890',DOWNLOAD_PROXY_DEFAULT],['本机代理 17890','http://127.0.0.1:17890'],['直连','']];
 
 // ============ 前端状态 ============
-let instances=[],current=null,page='instance',tab='代理',groupName='',query='',sortLat=false;
+let instances=[],instancesGen=0,current=null,page='instance',tab='代理',groupName='',query='',sortLat=false;
 let proxyData=null,proxyGen=0;
-let latency={},latencyBusy=false,latencyGen=0;const delayTokens=new Map();
+const delayStates=new Map();
 let rules=null,rulesGen=0,rulesLoading=false,logGen=0;
 let dyn={down:0,up:0,count:0,list:[]},dynSig='init',connSig='init';
 let busyIds=new Set(),updatingIds=new Set(),lanBusyIds=new Set(),polling=false;
@@ -145,19 +148,15 @@ const stateName=x=>x.running?t('运行中'):(x.error?t('启动失败'):t('已停
 const dotClass=x=>x.running?'on':(x.error?'error':'');
 const updating=x=>updatingIds.has(x.id);
 
-// 延迟测试：每个节点独立结果，切换实例/组或重新加载策略时整批失效
+// 结果按实例保留；只有新测试、停止或删除实例才使对应请求失效。
 const DELAY_CONCURRENCY=4;
-function resetDelayState(keepSort=false){
-  latency={};latencyBusy=false;latencyGen++;delayTokens.clear();
-  if(!keepSort)sortLat=false;
+function delayState(id=current){
+  if(!delayStates.has(id))delayStates.set(id,{latency:{},busy:false,gen:0,tokens:new Map()});
+  return delayStates.get(id);
 }
-function bumpDelayToken(node){
-  const token=(delayTokens.get(node)||0)+1;
-  delayTokens.set(node,token);
-  return token;
-}
-function delayIsCurrent(node,token,gen,id){
-  return gen===latencyGen&&delayTokens.get(node)===token&&current===id;
+function resetDelayState(id=current){
+  const state=delayStates.get(id);
+  if(state){state.latency={};state.busy=false;state.gen++;state.tokens.clear()}
 }
 function normalizeDelayResult(value){
   if(value&&typeof value==='object'&&typeof value.status==='string'){
@@ -233,13 +232,15 @@ function renderCore(){
   $('core-progress').textContent=coreBusy&&coreTotal?t('已下载 {received} / {total}',{received:fmtBytes(coreReceived),total:fmtBytes(coreTotal)}):'';
   $('core-install').disabled=coreBusy;
 }
-function render(){
+function render(refreshSettings=false){
   const x=inst(current);
   $('count').textContent=t("{running} 个运行中 / {total} 个实例",{running:instances.filter(i=>i.running).length,total:instances.length});
   $('instances').innerHTML=instances.length?instances.map((a,i)=>`<button class="instance ${a.id===current?'active':''}" data-instance="${a.id}" aria-pressed="${a.id===current}"><span class="flex between"><strong><span class="dot ${dotClass(a)}"></span>${escapeHtml(a.name)}</strong><span style="font-size:10px">${a.error?'!':String(i+1).padStart(2,'0')}</span></span><small>${a.proxy_port} <span style="padding:0 5px">·</span> ${stateName(a)}</small></button>`).join(''):`<p class="muted" style="padding:8px 12px;margin:0">${escapeHtml(t("还没有实例。"))}<br>${escapeHtml(t("点击下方按钮创建第一个。"))}</p>`;
   const navSettings=$('nav-settings');
   if(navSettings){navSettings.className=page==='settings'?'active':'';navSettings.setAttribute('aria-current',page==='settings'?'page':'false')}
   if(page==='settings'){
+    // 实例后台刷新只更新侧栏，不重建正在编辑的全局设置。
+    if(!refreshSettings&&$('settings-back')){bind();return}
     $('breadcrumb').textContent=t('全局设置');
     $('main').innerHTML=settingsView();
     bind();
@@ -267,7 +268,7 @@ function summaryMetric(x,on){
 function mainView(x){
   const on=x.running;
   const busy=busyIds.has(x.id);
-  return `<div class="title flex between"><div><div class="flex" style="margin-bottom:8px"><h1 style="margin:0">${escapeHtml(x.name)}</h1><span class="status ${dotClass(x)}"><span class="dot ${dotClass(x)}"></span>${stateName(x)}</span></div><div class="muted">${escapeHtml(x.source_type==='url'?t('远程订阅'):x.source_label)} <span style="padding:0 8px">/</span> ${escapeHtml(t("独立配置与进程"))} <span style="padding:0 8px">/</span> ${x.allow_lan?t('已开放局域网代理'):t('仅本机可连接')}</div></div><div class="flex"><button id="edit">${escapeHtml(t("实例设置"))}</button><button id="update" style="font-size:12px" ${updating(x)?'disabled':''} title="${escapeHtml(t("运行中也可更新，校验通过后热加载"))}">${updating(x)?t('更新中…'):t('↻ 更新订阅')}</button><button class="${on?'':'primary'}" id="power" ${busy?'disabled':''}>${busy?t('… 处理中'):(on?t('■ 停止实例'):t('▷ 启动实例'))}</button></div></div>
+  return `<div class="title flex between"><div><div class="flex" style="margin-bottom:8px"><h1 style="margin:0">${escapeHtml(x.name)}</h1><span class="status ${dotClass(x)}"><span class="dot ${dotClass(x)}"></span>${stateName(x)}</span></div><div class="muted">${escapeHtml(x.source_type==='url'?t('远程订阅'):x.source_label)} <span style="padding:0 8px">/</span> ${escapeHtml(t("独立配置与进程"))} <span style="padding:0 8px">/</span> ${x.allow_lan?t('已开放局域网代理'):t('仅本机可连接')}</div></div><div class="flex">${!on&&!busy?`<button id="delete-instance" class="danger" ${updating(x)?'disabled':''}>${escapeHtml(t('删除实例…'))}</button>`:''}<button id="edit">${escapeHtml(t("实例设置"))}</button><button id="update" style="font-size:12px" ${updating(x)?'disabled':''} title="${escapeHtml(t("运行中也可更新，校验通过后热加载"))}">${updating(x)?t('更新中…'):t('↻ 更新订阅')}</button><button class="${on?'':'primary'}" id="power" ${busy?'disabled':''}>${busy?t('… 处理中'):(on?t('■ 停止实例'):t('▷ 启动实例'))}</button></div></div>
 ${x.error?`<div class="notice"><button id="details">${escapeHtml(t("查看原因 →"))}</button><strong>${escapeHtml(t("启动失败"))}</strong>　${escapeHtml(t("该实例未能启动，其他运行中的实例不受影响。"))}</div>`:''}
 <section class="summary" aria-label="${escapeHtml(t("实例状态"))}">${summaryMetric(x,on)}</section>
 <nav class="tabs" aria-label="${escapeHtml(t("实例功能"))}">${(tab==='设置'?[...TABS,'设置']:TABS).map(label=>`<button class="tab ${label===tab?'active':''}" data-tab="${label}" aria-current="${label===tab?'page':'false'}">${escapeHtml(t(label))}</button>`).join('')}</nav><div id="view" class="fade">${viewFor(x)}</div><footer class="foot"><span><span class="dot ${dotClass(x)}"></span>${on?t('核心运行中'):t('核心未运行')} <span style="margin:0 8px">·</span> ${escapeHtml(t("控制端口"))} <span class="mono">${x.controller_port}</span></span><span>${escapeHtml(t("本地管理 · 不修改系统代理，不开启 TUN"))}</span></footer>`;
@@ -291,6 +292,7 @@ function proxyView(x){
   else if(!error&&!groups.length)groupsHtml=`<small>${escapeHtml(t("当前配置没有可手动管理的策略组。"))}</small>`;
   else groupsHtml=groups.map(g=>`<button class="group-item ${g.name===groupName?'active':''}" data-group="${escapeHtml(g.name)}" aria-pressed="${g.name===groupName}"><span class="gname">${escapeHtml(g.name)}</span><span class="gnow">↳ ${escapeHtml(g.now||t('未选择'))}</span></button>`).join('');
   const hasGroups=on&&groups.length>0&&modeLabel!=='直连';
+  const {latency,busy:latencyBusy}=delayState(x.id);
   const hasLatency=Object.keys(latency).length>0;
   return `<section><div class="toolbar flex between"><div><h2>${escapeHtml(t("代理策略"))}</h2><small>${escapeHtml(t("仅作用于「{name}」实例 · 组顺序与订阅配置一致",{name:x.name}))}</small></div><div class="segmented" aria-label="${escapeHtml(t("代理模式"))}">${['规则','全局','直连'].map(m=>`<button data-mode="${m}" class="${m===modeLabel?'active':''}" aria-pressed="${m===modeLabel}" ${on?'':'disabled'}>${escapeHtml(t(m))}</button>`).join('')}</div></div>
 ${notice}
@@ -301,6 +303,7 @@ ${notice}
 function renderNodes(){
   const x=inst(current);
   if(!$('nodes')||!x)return;
+  const {latency}=delayState(x.id);
   const groups=(proxyData&&proxyData.groups)||[];
   const error=proxyData&&proxyData.error;
   if(error||!groups.length){$('nodes').innerHTML='';return}
@@ -345,7 +348,8 @@ function otherView(x){
     return `<div class="flex between toolbar"><div><h2>${escapeHtml(t("路由规则"))}</h2><small>${escapeHtml(t("来自当前实例配置，按顺序匹配 · 只读预览"))}</small></div><button id="rules-refresh" style="font-size:11px">${escapeHtml(t("刷新"))}</button></div><table class="table"><thead><tr><th>${escapeHtml(t("类型"))}</th><th>${escapeHtml(t("匹配内容"))}</th><th>${escapeHtml(t("出口策略"))}</th></tr></thead><tbody>${list.length?list.map(r=>`<tr><td>${escapeHtml(r.type||'—')}</td><td class="mono">${escapeHtml(r.payload||'—')}</td><td class="muted">${escapeHtml(r.proxy||'—')}</td></tr>`).join(''):`<tr><td colspan="3" class="muted">${escapeHtml(t("当前配置没有路由规则。"))}</td></tr>`}</tbody></table>`;
   }
   if(tab==='设置'){
-    return `<h2>${escapeHtml(t("实例设置"))}</h2><p class="muted" style="max-width:600px">${escapeHtml(t("只修改当前实例。运行中的实例不可修改端口；修改端口会重新拉取配置源并重写配置文件。"))}</p><form id="settings" novalidate style="max-width:600px;margin-top:24px"><div class="form-grid"><label class="field wide">${escapeHtml(t("实例名称"))}<input id="edit-name" value="${escapeHtml(x.name)}" required maxlength="30"></label><label class="field">${escapeHtml(t("代理端口"))}<input id="edit-port" type="number" min="1024" max="65535" value="${x.proxy_port}" required ${on?'disabled':''}></label><label class="field">${escapeHtml(t("控制端口"))}<input id="edit-control" type="number" min="1024" max="65535" value="${x.controller_port}" required ${on?'disabled':''}></label></div><p id="settings-error" class="error-text" role="alert"></p><div class="form-actions"><button type="button" id="back">${escapeHtml(t("返回代理"))}</button><button class="primary">${escapeHtml(t("保存设置"))}</button></div></form><div class="flex" style="max-width:600px;border-top:1px solid var(--line);margin-top:22px;padding-top:16px"><button id="open-folder">${escapeHtml(t("打开实例目录"))}</button><button id="delete" class="danger">${escapeHtml(t("删除实例…"))}</button></div>`;
+    const sourceField=x.source_type==='url'?`<label class="field wide">${escapeHtml(t('订阅地址'))}<input id="edit-source" type="url" disabled autocomplete="off" spellcheck="false"><small>${escapeHtml(t('仅保存订阅地址，不修改当前配置；点击“更新订阅”后应用。请与端口分开保存。'))}</small></label>`:'';
+    return `<h2>${escapeHtml(t("实例设置"))}</h2><p class="muted" style="max-width:600px">${escapeHtml(t("只修改当前实例。运行中的实例不可修改端口；修改端口会重新拉取配置源并重写配置文件。"))}</p><form id="settings" novalidate style="max-width:600px;margin-top:24px"><div class="form-grid"><label class="field wide">${escapeHtml(t("实例名称"))}<input id="edit-name" value="${escapeHtml(x.name)}" required maxlength="30"></label>${sourceField}<label class="field">${escapeHtml(t("代理端口"))}<input id="edit-port" type="number" min="1024" max="65535" value="${x.proxy_port}" required ${on?'disabled':''}></label><label class="field">${escapeHtml(t("控制端口"))}<input id="edit-control" type="number" min="1024" max="65535" value="${x.controller_port}" required ${on?'disabled':''}></label></div><p id="settings-error" class="error-text" role="alert"></p><div class="form-actions"><button type="button" id="back">${escapeHtml(t("返回代理"))}</button><button class="primary">${escapeHtml(t("保存设置"))}</button></div></form><div class="flex" style="max-width:600px;border-top:1px solid var(--line);margin-top:22px;padding-top:16px"><button id="open-folder">${escapeHtml(t("打开实例目录"))}</button>${!on&&!busyIds.has(x.id)?`<button id="delete" class="danger" ${updating(x)?'disabled':''}>${escapeHtml(t("删除实例…"))}</button>`:''}</div>`;
   }
   return `<div class="flex between toolbar"><h2>${escapeHtml(t("实例日志"))}</h2><div class="flex"><span class="pill">${escapeHtml(t("来自 mihomo.log · 只读"))}</span><button id="log-refresh" style="font-size:11px">${escapeHtml(t("刷新日志"))}</button></div></div><div class="log" id="log-box">${escapeHtml(t("正在读取日志…"))}</div>`;
 }
@@ -354,7 +358,8 @@ function viewFor(x){
   return otherView(x);
 }
 function settingsView(){
-  return `<div class="flex between toolbar"><div><h2>${escapeHtml(t("全局设置"))}</h2><small>${escapeHtml(t("作用于整个应用与所有实例，与单个实例无关。"))}</small></div></div>
+  return `<button type="button" class="primary" id="settings-back"><span aria-hidden="true">←</span> ${escapeHtml(t("返回工作区"))}</button>
+<div class="flex between toolbar"><div><h2>${escapeHtml(t("全局设置"))}</h2><small>${escapeHtml(t("作用于整个应用与所有实例，与单个实例无关。"))}</small></div></div>
 <div class="settings-grid">
 <section class="section"><h3>${escapeHtml(t("语言 / Language"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("界面语言"))}<select id="language-choice"><option value="auto">${escapeHtml(t("跟随 Windows 系统语言"))}</option><option value="zh-CN">${escapeHtml(t("简体中文"))}</option><option value="en">English</option></select></label><div class="form-actions" style="justify-content:flex-start"><button id="save-language">${escapeHtml(t("保存语言设置"))}</button></div><small id="language-status" role="status"></small></section>
 <section class="section"><h3>${escapeHtml(t("Mihomo 核心"))}</h3><div class="kv"><span>${escapeHtml(t("核心文件"))}</span><span class="mono" id="core-name">—</span></div><div class="address mono" id="core-path">—</div><div class="kv"><span>${escapeHtml(t("状态"))}</span><span id="core-status"></span></div><small id="core-progress" style="display:block;color:var(--accent)"></small><div class="flex" style="margin-top:14px"><button id="core-install">${escapeHtml(t("下载 / 更新核心"))}</button><button id="core-pick" class="ghost">${escapeHtml(t("更换核心…"))}</button><button id="open-core-folder" class="ghost">${escapeHtml(t("打开核心文件所在文件夹"))}</button></div><small style="display:block;margin-top:8px">${escapeHtml(t("经下方配置的代理下载，也可直接选择本机已有的核心文件。"))}</small></section>
@@ -366,6 +371,7 @@ function settingsView(){
 // ============ 异步数据加载 ============
 async function afterRender(x){
   if(!x)return;
+  if(tab==='设置'&&x.source_type==='url')loadInstanceSettings(x);
   if(tab==='代理'&&x.running&&proxyData===null)loadProxies();
   if(tab==='规则'&&x.running&&rules===null&&!rulesLoading)loadRules();
   if(tab==='日志')loadLog();
@@ -379,12 +385,11 @@ async function loadProxies(){
     proxyData=data;
     const groups=data.groups||[];
     if(!groups.some(g=>g.name===groupName))groupName=groups[0]?groups[0].name:'';
-    resetDelayState();
   }catch(e){
     if(gen!==proxyGen)return;
     proxyData={error:e.message,groups:[]};
   }
-  if(tab==='代理'&&current===id)render();
+  if(page==='instance'&&tab==='代理'&&current===id)render();
 }
 async function loadRules(force=false){
   const x=inst(current);
@@ -392,7 +397,7 @@ async function loadRules(force=false){
   if(rules!==null&&!force)return;
   const id=x.id,gen=++rulesGen;
   rulesLoading=true;
-  if(tab==='规则')render();
+  if(page==='instance'&&tab==='规则')render();
   try{
     const r=await call('rules',id);
     if(gen!==rulesGen)return;
@@ -402,35 +407,37 @@ async function loadRules(force=false){
     rules=e.message;
   }
   rulesLoading=false;
-  if(tab==='规则'&&current===id)render();
+  if(page==='instance'&&tab==='规则'&&current===id)render();
 }
 async function loadLog(){
   const x=inst(current);
-  if(!x)return;
+  const box=$('log-box');
+  if(!x||!box)return;
   const id=x.id,gen=++logGen;
   try{
     const text=await call('read_log',id);
-    if(gen!==logGen||tab!=='日志'||current!==id)return;
-    $('log-box').textContent=text||t('日志文件尚未生成。启动实例后，这里会显示核心日志。');
+    if(gen!==logGen||tab!=='日志'||current!==id||$('log-box')!==box)return;
+    box.textContent=text||t('日志文件尚未生成。启动实例后，这里会显示核心日志。');
   }catch(e){
-    if(gen===logGen&&tab==='日志'&&current===id)$('log-box').textContent=t('读取日志失败：')+e.message;
+    if(gen===logGen&&tab==='日志'&&current===id&&$('log-box')===box)box.textContent=t('读取日志失败：')+e.message;
   }
 }
 async function pollDyn(){
-  const x=inst(current);
-  if(!x||!x.running){
-    if(dynSig!=='stopped'){
-      dynSig='stopped';connSig='stopped';
-      dyn={down:0,up:0,count:0,list:[]};
-      updateSummaryDom();
-      if(tab==='连接')render();
-    }
-    return;
-  }
   if(polling)return;
   polling=true;
-  const id=x.id;
   try{
+    await refreshInstances();
+    const x=inst(current);
+    if(!x||!x.running){
+      if(dynSig!=='stopped'){
+        dynSig='stopped';connSig='stopped';
+        dyn={down:0,up:0,count:0,list:[]};
+        updateSummaryDom();
+        if(page==='instance')render();
+      }
+      return;
+    }
+    const id=x.id;
     const d=await call('dynamic',id);
     if(current!==id)return;
     dyn=d;
@@ -438,7 +445,7 @@ async function pollDyn(){
     if(sig!==dynSig){dynSig=sig;updateSummaryDom()}
     if(tab==='连接'){
       const cs=d.list.map(c=>`${c.id}|${c.download}|${c.upload}`).join(';');
-      if(cs!==connSig){connSig=cs;render()}
+      if(cs!==connSig){connSig=cs;if(page==='instance')render()}
     }
   }catch(e){/* 实例可能刚停止，下一轮会复位 */}
   finally{polling=false}
@@ -455,19 +462,27 @@ function updateSummaryDom(){
 
 // ============ 动作 ============
 async function refreshInstances(){
-  try{instances=await call('list_instances')}
-  catch(e){instances=[];toast(e.message,true)}
+  const gen=++instancesGen;
+  try{
+    const next=await call('list_instances');
+    if(gen!==instancesGen)return;
+    for(const id of delayStates.keys()){
+      const x=next.find(x=>x.id===id);
+      if(!x||!x.running){resetDelayState(id);if(!x)delayStates.delete(id)}
+    }
+    instances=next;
+  }catch(e){if(gen===instancesGen)toast(e.message,true);return}
   if(!current||!instances.some(x=>x.id===current))current=instances.length?instances[0].id:null;
 }
 async function selectInstance(id){
-  if(current===id)return;
+  const wasSettings=page==='settings';
+  page='instance';
+  if(current===id){if(wasSettings)render();return}
   current=id;
-  tab='代理';groupName='';query='';resetDelayState();
-  proxyData=null;proxyGen++;rules=null;rulesGen++;logGen++;
+  tab='代理';groupName='';query='';sortLat=false;
+  proxyData=null;proxyGen++;rules=null;rulesGen++;rulesLoading=false;logGen++;
   dyn={down:0,up:0,count:0,list:[]};dynSig='init';connSig='init';
   render();
-  const x=inst(current);
-  if(x&&x.running)loadProxies();
 }
 function openErrorDialog(x){
   $('err-notice').textContent=t("「{name}」启动失败 · 端口 {port}",{name:x.name,port:x.proxy_port});
@@ -477,6 +492,8 @@ function openErrorDialog(x){
 async function togglePower(){
   const x=inst(current);
   if(!x||busyIds.has(x.id))return;
+  instancesGen++;
+  resetDelayState(x.id);
   busyIds.add(x.id);render();
   const id=x.id,wasRunning=x.running;
   try{
@@ -484,13 +501,27 @@ async function togglePower(){
     else{await call('start_instance',id);toast(t('实例已启动'))}
   }catch(e){toast(wasRunning?t('停止实例失败：')+e.message:t('实例启动失败'),true)}
   busyIds.delete(id);
-  dynSig='init';connSig='init';dyn={down:0,up:0,count:0,list:[]};
-  resetDelayState();proxyData=null;proxyGen++;rules=null;logGen++;
+  resetDelayState(id);
+  if(current===id){
+    dynSig='init';connSig='init';dyn={down:0,up:0,count:0,list:[]};
+    proxyData=null;proxyGen++;rules=null;logGen++;
+  }
   await refreshInstances();
   const nx=inst(id);
-  if(!wasRunning&&nx&&nx.error)openErrorDialog(nx);
+  if(page==='instance'&&current===id&&!wasRunning&&nx&&nx.error)openErrorDialog(nx);
   if(!wasRunning&&nx&&!nx.error&&tab==='连接')pollDyn();
   render();
+}
+async function loadInstanceSettings(x){
+  const input=$('edit-source'),error=$('settings-error');
+  if(!input)return;
+  input.disabled=true;
+  try{
+    const settings=await call('get_instance_settings',x.id);
+    if(page!=='instance'||current!==x.id||tab!=='设置'||$('edit-source')!==input)return;
+    if(settings.source_type!=='url'||typeof settings.source!=='string')throw new Error(t('无法读取订阅地址，请重新打开实例设置。'));
+    input.value=settings.source;input.disabled=false;
+  }catch(e){if($('settings-error')===error)error.textContent=e.message}
 }
 async function toggleLan(id,enabled){
   if(lanBusyIds.has(id))return;
@@ -532,22 +563,25 @@ async function pickNode(node){
   }catch(e){toast(e.message,true)}
 }
 async function testNodeDelay(node,gen,id){
-  const token=bumpDelayToken(node);
-  latency[node]={status:'testing'};
-  renderNodes();
+  const state=delayState(id);
+  if(gen!==state.gen||!inst(id)?.running||busyIds.has(id))return null;
+  const token=(state.tokens.get(node)||0)+1;
+  state.tokens.set(node,token);
+  state.latency[node]={status:'testing'};
+  if(current===id)renderNodes();
   let entry;
   try{
     entry=normalizeDelayResult(await call('test_node_delay',id,node));
   }catch(e){
     entry={status:'error',error:e.message};
   }
-  if(!delayIsCurrent(node,token,gen,id))return null;
-  latency[node]=entry;
-  renderNodes();
-  if(latencyBusy){
+  if(delayStates.get(id)!==state||gen!==state.gen||state.tokens.get(node)!==token||!inst(id)?.running)return null;
+  state.latency[node]=entry;
+  if(current===id)renderNodes();
+  if(state.busy&&current===id&&page==='instance'&&tab==='代理'){
     const button=$('test');
-    const total=Object.keys(latency).length;
-    const finished=Object.values(latency).filter(v=>v&&['ok','timeout','error'].includes(v.status)).length;
+    const total=Object.keys(state.latency).length;
+    const finished=Object.values(state.latency).filter(v=>v&&['ok','timeout','error'].includes(v.status)).length;
     if(button)button.textContent=t("已完成 {finished}/{total}",{finished:finished,total:total});
   }
   return entry;
@@ -555,38 +589,41 @@ async function testNodeDelay(node,gen,id){
 async function retestNode(node){
   const x=inst(current);
   if(!x||!x.running)return;
-  await testNodeDelay(node,latencyGen,x.id);
+  await testNodeDelay(node,delayState(x.id).gen,x.id);
 }
 async function testDelay(){
   const x=inst(current);
-  if(!x||!x.running||latencyBusy)return;
+  if(!x||!x.running||busyIds.has(x.id)||delayState(x.id).busy)return;
   const groups=(proxyData&&proxyData.groups)||[];
   const group=groups.find(g=>g.name===groupName)||groups[0];
   if(!group)return;
-  const id=x.id,gen=++latencyGen;
-  delayTokens.clear();
-  sortLat=false;latencyBusy=true;
+  const id=x.id,state=delayState(id);
+  resetDelayState(id);
+  const gen=state.gen;
+  sortLat=false;state.busy=true;
   const nodes=[...group.all];
-  for(const n of nodes)latency[n]={status:'queued'};
+  for(const n of nodes)state.latency[n]={status:'queued'};
   render();
   if($('test'))$('test').textContent=t("已完成 {finished}/{total}",{finished:0,total:nodes.length});
   const queue=nodes.slice();
   const worker=async()=>{
     while(queue.length){
-      if(gen!==latencyGen||current!==id)return;
+      if(delayStates.get(id)!==state||gen!==state.gen)return;
       await testNodeDelay(queue.shift(),gen,id);
     }
   };
   await Promise.all(Array.from({length:Math.min(DELAY_CONCURRENCY,queue.length)},worker));
-  if(gen!==latencyGen||current!==id)return;
-  latencyBusy=false;
-  const settled=nodes.map(n=>latency[n]).filter(v=>v&&v.status!=='testing');
+  if(delayStates.get(id)!==state||gen!==state.gen)return;
+  state.busy=false;
+  if(current!==id)return;
+  const settled=nodes.map(n=>state.latency[n]).filter(v=>v&&v.status!=='testing');
   const count=status=>settled.filter(v=>v.status===status).length;
   const ok=count('ok'),timeout=count('timeout'),error=count('error');
   toast(t("延迟测试完成：成功 {ok} · 超时 {timeout} · 失败 {error}{partial}",{ok:ok,timeout:timeout,error:error,partial:settled.length<nodes.length?t(' · 部分未完成'):''}));
   render();
 }
 function toggleSort(){
+  const {latency}=delayState();
   if(!Object.keys(latency).length){toast(t('请先执行延迟测试，再按延迟排序'));return}
   sortLat=!sortLat;
   renderNodes();
@@ -601,7 +638,7 @@ async function updateSubscription(id){
   updatingIds.add(id);render();
   try{
     await call('update_subscription',id);
-    if(current===id){proxyData=null;proxyGen++;resetDelayState();rules=null;rulesGen++}
+    if(current===id){proxyData=null;proxyGen++;rules=null;rulesGen++}
     toast(t('订阅已更新，旧配置已备份'));
   }catch(e){toast(t('订阅更新失败：')+e.message,true)}
   updatingIds.delete(id);
@@ -615,19 +652,33 @@ async function saveSettings(x){
   if(!name){errEl.textContent=t('请输入实例名称。');return}
   if(x.running&&(p!==x.proxy_port||c!==x.controller_port)){errEl.textContent=t('实例运行中不可修改端口；请先停止实例再调整端口。');return}
   const invalid=portError(p,c,x.id);if(invalid){errEl.textContent=invalid;return}
+  let source;
+  if(x.source_type==='url'){
+    const input=$('edit-source');
+    if(!input||input.disabled){errEl.textContent=t('无法读取订阅地址，请重新打开实例设置。');return}
+    source=input.value.trim();
+    if(!/^https?:\/\/[^\s]+$/i.test(source)){errEl.textContent=t('请输入 HTTP 或 HTTPS 订阅地址。');return}
+  }
   try{
-    await call('save_settings',x.id,name,p,c);
+    if(source===undefined)await call('save_settings',x.id,name,p,c);
+    else await call('save_settings',x.id,name,p,c,source);
     await refreshInstances();
-    tab='代理';render();toast(t('实例设置已保存'));
+    if(current===x.id&&tab==='设置'&&$('settings-error')===errEl)tab='代理';
+    render();toast(source===undefined?t('实例设置已保存'):t('实例设置已保存；订阅地址将在点击“更新订阅”后应用。'));
   }catch(e){errEl.textContent=e.message}
 }
 async function deleteInstance(id){
   const x=inst(id);
-  if(!x)return;
+  if(!x||busyIds.has(id)||updatingIds.has(id))return;
   if(!await confirmBox(t('删除实例'),t("删除「{name}」及本地配置与日志？该操作不可恢复。",{name:x.name})))return;
   try{await call('delete_instance',id);toast(t('实例已删除'))}
   catch(e){toast(e.message,true);return}
-  if(current===id)current=null;
+  resetDelayState(id);delayStates.delete(id);
+  if(current===id){
+    current=null;tab='代理';groupName='';query='';
+    proxyData=null;proxyGen++;rules=null;rulesGen++;rulesLoading=false;logGen++;
+    dyn={down:0,up:0,count:0,list:[]};dynSig='init';connSig='init';
+  }
   await refreshInstances();render();
 }
 async function closeConnection(connId){
@@ -730,6 +781,7 @@ let closeBehaviorBusy=false;
 const CLOSE_BEHAVIOR_LABELS={exit:'退出应用并停止所有实例',tray:'隐藏到托盘并保持实例运行'};
 function closeBehaviorStatus(text,error){
   const el=$('close-behavior-status');
+  if(!el)return;
   el.textContent=text;
   el.style.color=error?'var(--red)':'';
 }
@@ -738,12 +790,13 @@ async function loadCloseBehavior(){
   if(!select)return;
   try{
     const value=await call('get_close_behavior');
+    if($('close-behavior')!==select)return;
     const normalized=typeof value==='string'?value:(value&&value.value);
     if(normalized!=='exit'&&normalized!=='tray')throw new Error(t('返回了未知的关闭行为'));
-    $('close-behavior').value=normalized;
+    select.value=normalized;
     closeBehaviorStatus('');
   }catch(e){
-    closeBehaviorStatus(t('读取失败：')+e.message,true);
+    if($('close-behavior')===select)closeBehaviorStatus(t('读取失败：')+e.message,true);
   }
 }
 async function saveCloseBehavior(){
@@ -756,10 +809,10 @@ async function saveCloseBehavior(){
   closeBehaviorStatus(t('正在保存…'));
   try{
     await call('set_close_behavior',value);
-    closeBehaviorStatus(t('已保存：')+t(CLOSE_BEHAVIOR_LABELS[value]));
+    if($('close-behavior')===select)closeBehaviorStatus(t('已保存：')+t(CLOSE_BEHAVIOR_LABELS[value]));
     toast(t('关闭行为已更新'));
   }catch(e){
-    closeBehaviorStatus(t('保存失败：')+e.message,true);
+    if($('close-behavior')===select)closeBehaviorStatus(t('保存失败：')+e.message,true);
     toast(t('保存失败：')+e.message,true);
     await loadCloseBehavior();
   }
@@ -774,22 +827,23 @@ function downloadProxyStatus(text,error){
   el.style.color=error?'var(--red)':'';
 }
 async function loadAppSettings(){
+  const input=$('download-proxy');
   try{
     const s=await call('get_app_settings');
+    if($('download-proxy')!==input)return;
     languagePreference=s.language||languagePreference;uiLanguage=s.resolved_language||uiLanguage;applyLanguage();
     const languageSelect=$('language-choice');if(languageSelect)languageSelect.value=languagePreference;
     const value=s&&typeof s.download_proxy==='string'?s.download_proxy:DOWNLOAD_PROXY_DEFAULT;
-    const input=$('download-proxy');
     if(input)input.value=value;
     downloadProxyStatus('');
   }catch(e){
-    downloadProxyStatus(t('读取失败：')+e.message,true);
+    if($('download-proxy')===input)downloadProxyStatus(t('读取失败：')+e.message,true);
   }
 }
 async function saveLanguage(){
  const choice=$('language-choice');if(!choice)return;const value=choice.value;
-  try{languagePreference=await call('set_language',value);const s=await call('get_app_settings');uiLanguage=s.resolved_language||'en';applyLanguage();render();const status=$('language-status');if(status)status.textContent=t('语言已保存。部分原生菜单和对话框将在重启后更新。')}
-  catch(e){const status=$('language-status');if(status)status.textContent=t('语言设置保存失败')+': '+e.message}
+   try{languagePreference=await call('set_language',value);const s=await call('get_app_settings');uiLanguage=s.resolved_language||'en';applyLanguage();render(true);const status=$('language-status');if(status)status.textContent=t('语言已保存。部分原生菜单和对话框将在重启后更新。')}
+   catch(e){const status=$('language-status');if(status&&$('language-choice')===choice)status.textContent=t('语言设置保存失败')+': '+e.message}
 }
 async function saveDownloadProxy(){
   const input=$('download-proxy');
@@ -804,10 +858,10 @@ async function saveDownloadProxy(){
   try{
     await call('set_download_proxy',value);
     input.value=value;
-    downloadProxyStatus(value?t('已保存：')+value:t('已保存：直连下载'));
+    if($('download-proxy')===input)downloadProxyStatus(value?t('已保存：')+value:t('已保存：直连下载'));
     toast(t('核心下载代理已更新'));
   }catch(e){
-    downloadProxyStatus(t('保存失败：')+e.message,true);
+    if($('download-proxy')===input)downloadProxyStatus(t('保存失败：')+e.message,true);
     toast(t('保存失败：')+e.message,true);
   }
   input.disabled=false;
@@ -815,10 +869,12 @@ async function saveDownloadProxy(){
 
 // ============ 事件绑定 ============
 function bind(){
+  if($('delete-instance'))$('delete-instance').onclick=()=>deleteInstance(current);
   if($('save-language'))$('save-language').onclick=saveLanguage;
-  document.querySelectorAll('[data-instance]').forEach(b=>b.onclick=()=>{page='instance';selectInstance(b.dataset.instance)});
+  document.querySelectorAll('[data-instance]').forEach(b=>b.onclick=()=>selectInstance(b.dataset.instance));
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
   if($('nav-settings'))$('nav-settings').onclick=()=>{page='settings';render()};
+  if($('settings-back'))$('settings-back').onclick=()=>{page='instance';render()};
   if($('power'))$('power').onclick=togglePower;
   if($('edit'))$('edit').onclick=()=>{tab='设置';render()};
   if($('empty-add'))$('empty-add').onclick=openCreate;
@@ -832,7 +888,7 @@ function bind(){
   if($('allow-lan'))$('allow-lan').onchange=e=>{const x=inst(current);if(x)toggleLan(x.id,e.target.checked)};
   if($('update'))$('update').onclick=()=>{const x=inst(current);if(x)updateSubscription(x.id)};
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>changeMode(b.dataset.mode));
-  document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{groupName=b.dataset.group;resetDelayState();render()});
+  document.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{groupName=b.dataset.group;render()});
   if($('search'))$('search').oninput=e=>{query=e.target.value;renderNodes()};
   if($('sort'))$('sort').onclick=toggleSort;
   if($('test'))$('test').onclick=testDelay;

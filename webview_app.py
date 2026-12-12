@@ -339,6 +339,8 @@ class Bridge:
 
     @api_method
     def delete_instance(self, instance_id: str) -> bool:
+        if instance_id in self._updating:
+            raise ValueError(t("订阅正在更新中，请完成后再删除实例。", "Wait for the subscription update to finish before deleting the instance."))
         self._manager.delete(instance_id)
         self._last_error.pop(instance_id, None)
         return True
@@ -596,8 +598,16 @@ class Bridge:
     # ---------- 实例设置 ----------
 
     @api_method
+    def get_instance_settings(self, instance_id: str) -> dict[str, Any]:
+        instance = self._manager.get(instance_id)
+        settings = {"source_type": instance.source_type}
+        if instance.source_type == "url":
+            settings["source"] = instance.source
+        return settings
+
+    @api_method
     def save_settings(self, instance_id: str, name: str, proxy_port: int,
-                      controller_port: int) -> dict[str, Any]:
+                      controller_port: int, source: str | None = None) -> dict[str, Any]:
         instance = self._manager.get(instance_id)
         name = str(name).strip()
         proxy_port, controller_port = int(proxy_port), int(controller_port)
@@ -609,6 +619,22 @@ class Bridge:
         if error:
             raise ValueError(error)
         ports_changed = (proxy_port, controller_port) != (instance.proxy_port, instance.controller_port)
+        source_changed = False
+        if source is not None:
+            if instance.source_type != "url" or not isinstance(source, str):
+                raise ValueError(t("仅订阅实例可修改订阅地址。", "Only subscription instances can change the subscription URL."))
+            source = source.strip()
+            try:
+                parsed = urllib.parse.urlsplit(source)
+                valid = parsed.scheme in {"http", "https"} and bool(parsed.hostname) and not any(c.isspace() or ord(c) < 32 for c in source)
+                parsed.port
+            except ValueError:
+                valid = False
+            if not valid:
+                raise ValueError(t("请输入有效的 HTTP 或 HTTPS 订阅地址。", "Enter a valid HTTP or HTTPS subscription URL."))
+            source_changed = source != instance.source
+        if source_changed and ports_changed:
+            raise ValueError(t("请分开保存订阅地址与端口，避免修改地址时应用配置。", "Save the subscription URL and ports separately to avoid applying configuration when changing the URL."))
         if ports_changed:
             self._mutate(instance_id, proxy_port=proxy_port, controller_port=controller_port)
             try:
@@ -622,8 +648,13 @@ class Bridge:
                 else:
                     hint = t("配置文件未写入，端口设置保持原样。", "Configuration was not written; port settings are unchanged.")
                 raise ValueError(t("写入配置失败，端口设置已还原：{exc}（{hint}）", "Could not write configuration; port settings restored: {exc} ({hint})", exc=exc, hint=hint))
+        fields = {}
         if name != instance.name:
-            self._mutate(instance_id, name=name)
+            fields["name"] = name
+        if source_changed:
+            fields["source"] = source
+        if fields:
+            self._mutate(instance_id, **fields)
         return self._serialize(self._manager.get(instance_id))
 
     def _mutate(self, instance_id: str, **fields: Any) -> None:

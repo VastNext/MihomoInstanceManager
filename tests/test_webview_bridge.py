@@ -114,6 +114,102 @@ class BridgeSurfaceTests(unittest.TestCase):
         self.assertEqual(rows["one"]["source_label"], "config.yaml")
 
 
+class InstanceSettingsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.manager = InstanceManager(Path(self.temp.name))
+        self.bridge = Bridge(self.manager)
+        self.url = "https://example.com/sub?key=example"
+        self.manager._save([
+            Instance("one", "实例", "url", self.url, 17890, 19093),
+            Instance("two", "本地", "file", "local.yaml", 27890, 29093),
+        ])
+        for item in self.manager.list_instances():
+            folder = self.manager.instances_dir / item.id
+            folder.mkdir(parents=True)
+            (folder / "config.yaml").write_bytes(b"original config")
+        self.config = self.manager.instances_dir / "one" / "config.yaml"
+
+    def test_settings_only_expose_url_on_demand(self):
+        self.assertEqual(self.bridge.get_instance_settings("one")["data"]["source"], self.url)
+        self.assertNotIn("source", self.bridge.get_instance_settings("two")["data"])
+        self.assertNotIn(self.url, str(self.bridge.list_instances()))
+
+    def test_save_source_while_running_only_changes_catalog(self):
+        self.manager._processes["one"] = SimpleNamespace(poll=lambda: None)
+        with patch.object(self.manager, "update") as update:
+            result = self.bridge.save_settings("one", "新名称", 17890, 19093,
+                                               " https://example.org/new ")
+        self.assertTrue(result["ok"], result)
+        update.assert_not_called()
+        self.assertEqual(self.config.read_bytes(), b"original config")
+        fresh = InstanceManager(self.manager.data_dir).get("one")
+        self.assertEqual((fresh.name, fresh.source), ("新名称", "https://example.org/new"))
+        self.assertEqual(self.manager.get("two").source, "local.yaml")
+
+    def test_invalid_source_and_file_source_rejected_without_writes(self):
+        original = self.manager.catalog_path.read_bytes()
+        for url in ("", "file:///config", "https://", "https://bad host/sub", "https://[bad"):
+            with self.subTest(url=url):
+                result = self.bridge.save_settings("one", "新名称", 17890, 19093, url)
+                self.assertFalse(result["ok"], result)
+                self.assertEqual(self.manager.catalog_path.read_bytes(), original)
+        self.assertFalse(self.bridge.save_settings("two", "本地", 27890, 29093,
+                                                  self.url)["ok"])
+
+    def test_failed_catalog_replace_keeps_source_name_and_config(self):
+        original = self.manager.catalog_path.read_bytes()
+        with patch.object(Path, "replace", side_effect=OSError("写入失败")):
+            result = self.bridge.save_settings("one", "新名称", 17890, 19093,
+                                               "https://example.org/new")
+        self.assertFalse(result["ok"])
+        self.assertEqual(self.manager.catalog_path.read_bytes(), original)
+        self.assertEqual(self.config.read_bytes(), b"original config")
+
+    def test_source_and_port_change_must_be_saved_separately(self):
+        original = self.manager.catalog_path.read_bytes()
+        result = self.bridge.save_settings("one", "实例", 17891, 19094,
+                                           "https://example.org/new")
+        self.assertFalse(result["ok"])
+        self.assertEqual(self.manager.catalog_path.read_bytes(), original)
+
+    def test_old_save_call_preserves_source(self):
+        self.assertTrue(self.bridge.save_settings("one", "新名称", 17890, 19093)["ok"])
+        self.assertEqual(self.manager.get("one").source, self.url)
+
+    def test_delete_stops_only_target_before_removing_files(self):
+        from unittest.mock import Mock
+        process = Mock()
+        process.poll.return_value = None
+        process.wait.side_effect = lambda **kw: self.assertTrue(self.config.exists())
+        other = Mock()
+        self.manager._processes.update(one=process, two=other)
+        self.bridge._last_error["one"] = "旧错误"
+        self.assertTrue(self.bridge.delete_instance("one")["ok"])
+        process.terminate.assert_called_once()
+        process.wait.assert_called_once()
+        other.terminate.assert_not_called()
+        self.assertEqual([x.id for x in self.manager.list_instances()], ["two"])
+        self.assertFalse(self.config.parent.exists())
+        self.assertTrue((self.manager.instances_dir / "two" / "config.yaml").exists())
+        self.assertNotIn("one", self.bridge._last_error)
+
+    def test_delete_stop_failure_preserves_catalog_and_files(self):
+        original = self.manager.catalog_path.read_bytes()
+        with patch.object(self.manager, "stop", side_effect=OSError("停止失败")):
+            result = self.bridge.delete_instance("one")
+        self.assertFalse(result["ok"])
+        self.assertEqual(self.manager.catalog_path.read_bytes(), original)
+        self.assertTrue(self.config.exists())
+
+    def test_delete_during_subscription_update_is_rejected(self):
+        self.bridge._updating.add("one")
+        self.assertFalse(self.bridge.delete_instance("one")["ok"])
+        self.assertTrue(self.config.exists())
+        self.assertEqual(self.manager.get("one").source, self.url)
+
+
 class ProxyDefaultTests(unittest.TestCase):
     def test_install_core_proxy_defaults_to_saved_setting(self):
         signature = inspect.signature(InstanceManager.install_latest_core)
