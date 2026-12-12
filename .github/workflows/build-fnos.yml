@@ -31,10 +31,8 @@ jobs:
     env:
       FNPACK_VERSION: '1.3.4'
       FNPACK_SHA256: f1c8579c161b4dea79cbe193343a32a52b238a77312c73ade7672880408a0269
-      FNOS_TEST_FNPACK: ${{ runner.temp }}/fnos-inputs/fnpack
-      FNOS_TEST_CORE: ${{ runner.temp }}/fnos-inputs/mihomo-linux-amd64-compatible-v1.19.34.gz
-      FNOS_TEST_CORE_LICENSE: ${{ runner.temp }}/fnos-inputs/LICENSE
-      FNOS_TEST_WHEEL: ${{ runner.temp }}/fnos-inputs/PyYAML-6.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+    # build.py 的测试环境变量在首个 run 步骤中从 $RUNNER_TEMP 导出；
+    # job 级 env 不支持 runner 上下文，不能在这里引用 ${{ runner.temp }}。
 
     steps:
       - name: 检出代码
@@ -55,6 +53,16 @@ jobs:
       - name: 下载固定输入并校验 fnpack
         run: |
           set -euo pipefail
+          export FNOS_TEST_FNPACK="$RUNNER_TEMP/fnos-inputs/fnpack"
+          export FNOS_TEST_CORE="$RUNNER_TEMP/fnos-inputs/mihomo-linux-amd64-compatible-v1.19.34.gz"
+          export FNOS_TEST_CORE_LICENSE="$RUNNER_TEMP/fnos-inputs/LICENSE"
+          export FNOS_TEST_WHEEL="$RUNNER_TEMP/fnos-inputs/PyYAML-6.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+          cat >> "$GITHUB_ENV" <<EOF
+          FNOS_TEST_FNPACK=$FNOS_TEST_FNPACK
+          FNOS_TEST_CORE=$FNOS_TEST_CORE
+          FNOS_TEST_CORE_LICENSE=$FNOS_TEST_CORE_LICENSE
+          FNOS_TEST_WHEEL=$FNOS_TEST_WHEEL
+          EOF
           mkdir -p "$RUNNER_TEMP/fnos-inputs" "$RUNNER_TEMP/fnos-output" "$RUNNER_TEMP/fnos-artifacts"
           download() {
             curl --fail --location --silent --show-error --retry 3 --retry-delay 2 \
