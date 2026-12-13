@@ -410,7 +410,7 @@ class ValidateCandidateTests(unittest.TestCase):
             core = self.base / "core.cmd"
             core.write_bytes(f"@echo off\r\nexit /b {exit_code}\r\n".encode("ascii"))
         else:
-            core = self.base / "core"
+            core = self.base / "core-test-double"
             core.write_text(f"#!/bin/sh\nexit {exit_code}\n", encoding="ascii")
             core.chmod(0o700)
         return core
@@ -423,7 +423,7 @@ class ValidateCandidateTests(unittest.TestCase):
             core = self.base / "core.cmd"
             core.write_bytes(b"@echo off\r\necho bad proxy in config\r\nexit /b 1\r\n")
         else:
-            core = self.base / "core"
+            core = self.base / "core-test-double"
             core.write_text("#!/bin/sh\necho bad proxy in config\nexit 1\n", encoding="ascii")
             core.chmod(0o700)
         with self.assertRaises(ValueError) as ctx:
