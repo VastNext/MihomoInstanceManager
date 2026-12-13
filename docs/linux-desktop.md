@@ -39,7 +39,7 @@ Linux 包不附带核心，首次进入全局设置下载官方 `mihomo-linux-am
 ```bash
 sudo apt-get install python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1 xdg-utils
 /usr/bin/python3 -m venv --system-site-packages .venv-linux
-.venv-linux/bin/python -m pip install -r requirements.txt 'pywebview[gtk]>=5.1,<6'
+.venv-linux/bin/python -m pip install -r requirements.txt
 .venv-linux/bin/python -m unittest discover -s tests
 node --test
 .venv-linux/bin/python app.pyw
