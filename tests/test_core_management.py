@@ -34,6 +34,12 @@ def release_zip(members=(("mihomo-windows-amd64-compatible.exe", b"newcore"),)):
 
 class CoreManagementTests(unittest.TestCase):
     def setUp(self):
+        windows = patch('sys.platform', 'win32')
+        windows.start()
+        self.addCleanup(windows.stop)
+        machine = patch('platform.machine', return_value='AMD64')
+        machine.start()
+        self.addCleanup(machine.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.manager = InstanceManager(Path(self.temp.name))
 

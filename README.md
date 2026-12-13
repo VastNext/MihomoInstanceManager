@@ -112,7 +112,7 @@ node --test tests/ui_preview.test.js
 
 产物位于 `dist/MihomoInstanceManager/`。构建使用暂存目录，只更新管理器与 `_internal/`，保留已有 `data/`；运行中的管理器需先退出。`build.ps1 -IncludeCore` 额外检查本地发行目录中已有核心，不负责下载。
 
-推送 `v*` 标签会触发 GitHub Actions：测试、构建 Windows 目录版、下载并验证官方 compatible 核心，然后发布 Release ZIP。CI 默认附带核心版本、许可证和官方源码地址，**不包含本机订阅与用户数据**；核心下载或验证失败不会发布缺核心的包。
+推送 `v*` 标签会触发 GitHub Actions：Windows 和 Ubuntu 24.04 分别原生测试与构建，两者成功后聚合发布。Windows ZIP 附带官方 compatible 核心、版本、许可证和源码地址；Linux tar.gz 首次通过设置下载或导入核心。包中**不包含本机订阅与用户数据**；任一构建失败不会执行 release 聚合。
 
 ## 致谢
 
@@ -121,3 +121,7 @@ node --test tests/ui_preview.test.js
 - [pywebview](https://github.com/r0x0r/pywebview) 与 [pystray](https://github.com/moses-palmer/pystray)：桌面窗口与系统托盘。
 
 随包核心的许可证与源码地址位于 `data/core/`；项目与依赖的授权信息以各自仓库及随包文件为准。
+
+## Linux 桌面实施
+
+Ubuntu 24.04 amd64 GTK/WebKit 版本的安装、数据目录、安全退出、原生构建与真实验证限制见 [Linux 桌面说明](docs/linux-desktop.md)。Windows 绿色版行为不变；Linux 目前尚未完成真实桌面验收，不代表支持 NAS、macOS 或 TUN。

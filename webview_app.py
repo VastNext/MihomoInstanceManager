@@ -25,6 +25,7 @@ from instance_manager import Instance, InstanceManager
 from mihomo_api import MihomoApi
 from tray_runtime import TrayRuntime
 from single_instance import SingleInstance
+from desktop_platform import open_directory
 from language_settings import FILENAME as LANGUAGE_SETTINGS_FILENAME, load_language, save_language, resolve_language
 from language_settings import _language, translate as t
 
@@ -138,6 +139,9 @@ def config_ports_match(instances_dir: Path, instance_id: str,
 
 def copy_to_clipboard(text: str) -> None:
     """Windows 剪贴板写入（CF_UNICODETEXT），不依赖 Tk。"""
+    if sys.platform == "linux":
+        from linux_desktop import clipboard_text
+        return clipboard_text(text)
     if sys.platform != "win32":
         raise ValueError(t("复制到剪贴板只支持 Windows。", "Copying to the clipboard is only supported on Windows."))
     import ctypes
@@ -207,6 +211,9 @@ def copy_to_clipboard(text: str) -> None:
 
 def read_clipboard_text() -> str:
     """读取 Windows 剪贴板文本（CF_UNICODETEXT）；非文本内容返回空串。"""
+    if sys.platform == "linux":
+        from linux_desktop import clipboard_text
+        return clipboard_text()
     if sys.platform != "win32":
         raise ValueError(t("读取剪贴板只支持 Windows。", "Reading the clipboard is only supported on Windows."))
     import ctypes
@@ -679,6 +686,7 @@ class Bridge:
     def get_app_settings(self) -> dict[str, str]:
         preference = load_language(self._manager.data_dir / LANGUAGE_SETTINGS_FILENAME)
         return {"download_proxy": self._manager.get_download_proxy(),
+                "platform": sys.platform,
                 "language": preference,
                 "resolved_language": resolve_language(preference)}
 
@@ -694,10 +702,7 @@ class Bridge:
     def open_core_folder(self) -> bool:
         folder = self._manager.core_dir
         folder.mkdir(parents=True, exist_ok=True)
-        if sys.platform != "win32":
-            raise ValueError(t("打开核心目录只支持 Windows。", "Opening the core folder is only supported on Windows."))
-        import subprocess
-        subprocess.Popen(["explorer.exe", str(folder)])
+        open_directory(folder)
         return True
 
     @api_method
@@ -710,7 +715,8 @@ class Bridge:
     def choose_core_file(self) -> str:
         result = self._window.create_file_dialog(
             webview.OPEN_DIALOG, allow_multiple=False,
-            file_types=(t("Windows 程序 (*.exe)", "Windows programs (*.exe)"), t("所有文件 (*.*)", "All files (*.*)")))
+            file_types=((t("Linux 核心 (*)", "Linux core (*)"),) if sys.platform == "linux" else
+                        (t("Windows 程序 (*.exe)", "Windows programs (*.exe)"), t("所有文件 (*.*)", "All files (*.*)"))))
         return result[0] if result else ""
 
     @api_method
@@ -767,6 +773,7 @@ def _run_window(guard: SingleInstance) -> None:
     try:
         tray.start()
         webview.start(lambda: guard.listen(tray.show_window),
+                      gui="gtk" if sys.platform == "linux" else None,
                       localization=native_localization(language),
                       private_mode=False, storage_path=str(manager.data_dir / "webview"))
     finally:

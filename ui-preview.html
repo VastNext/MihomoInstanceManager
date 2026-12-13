@@ -31,12 +31,22 @@
 // ============ 桥接辅助：全部真实数据来自 pywebview js_api ============
 const $=id=>document.getElementById(id);
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let uiLanguage='zh-CN', languagePreference='auto';
+let uiLanguage='zh-CN', languagePreference='auto', desktopPlatform='win32';
 const EN={
 '全局设置':'Settings','作用于整个应用与所有实例，与单个实例无关。':'Applies to the application and all instances.','Mihomo 核心':'Mihomo Core','核心文件':'Core file','下载 / 更新核心':'Download / Update Core','更换核心…':'Choose Core…','打开核心文件所在文件夹':'Open Core Folder','核心下载代理':'Core Download Proxy','保存代理设置':'Save Proxy Settings','关闭窗口时':'When Closing the Window','窗口关闭行为':'Close behavior','退出应用并停止所有实例':'Exit and stop all instances','隐藏到托盘并保持实例运行':'Hide to tray and keep instances running','决定点击窗口 ✕ 后应用的去向。':'Choose what happens when you click ✕.','语言 / Language':'语言 / Language','跟随 Windows 系统语言':'Follow Windows language','简体中文':'简体中文','English':'English','保存语言设置':'Save Language','语言已保存。部分原生菜单和对话框将在重启后更新。':'Language saved. Some native menus and dialogs update after restart.','语言设置保存失败':'Could not save language setting','工作空间 / 实例':'Workspace / Instances','＋ 新建实例':'+ New Instance','一个实例，一个独立出口。':'One instance, one independent egress.','让应用使用各自的代理端口。':'Give each app its own proxy port.','系统代理与 TUN 均不接管':'System proxy and TUN are untouched','本地管理 · 不改变系统网络设置':'Local management · system network settings are unchanged','新建独立实例':'Create Instance','实例名称':'Instance name','配置来源':'Configuration source','订阅链接':'Subscription URL','本地 YAML 文件':'Local YAML file','订阅地址':'Subscription URL','浏览…':'Browse…','取消':'Cancel','创建实例':'Create Instance','确认':'Confirm','确定':'OK','知道了':'Got it','查看实例日志':'View instance log','代理':'Proxies','规则':'Rules','日志':'Logs','连接':'Connections','设置':'Settings','当前流量 ↓ / ↑':'Traffic ↓ / ↑','活跃连接 / 本次已用':'Active connections / this run','按延迟排序':'Sort by latency','测试延迟':'Test latency','测试中…':'Testing…','核心运行中':'Core running','核心未运行':'Core stopped','保存':'Save','停止':'Stop','启动':'Start','删除':'Delete','启动失败':'Startup failed','实例未能启动':'Instance failed to start','退出':'Exit','显示窗口':'Show window'
 };
 // 仅显式调用的应用文案可以翻译；参数以纯文本返回，放入 HTML 时由调用者转义。
 function t(key,params={}){
+ if(desktopPlatform==='linux'){
+  const messages={
+   '跟随 Windows 系统语言':['跟随系统语言','Follow system language'],
+   '决定点击窗口 ✕ 后应用的去向。':['Linux 首版不启用托盘；关闭窗口会停止全部实例并退出。','Tray is disabled on Linux; closing stops all instances and exits.'],
+   '隐藏到托盘并保持实例运行':['Linux 不支持隐藏到托盘','Tray is unavailable on Linux'],
+   '同一局域网设备将可以通过此端口使用代理。请仅在可信网络使用，并检查 Windows 防火墙。继续？':['同一局域网设备将可以通过此端口使用代理。请仅在可信网络使用，并检查 Linux 防火墙。继续？','Devices on your LAN can use this proxy port. Use trusted networks and check the Linux firewall. Continue?'],
+   '已开启局域网代理，请检查 Windows 防火墙。':['已开启局域网代理，请检查 Linux 防火墙。','LAN proxy enabled. Check the Linux firewall.']
+  };
+  if(messages[key])return messages[key][uiLanguage==='en'?1:0];
+ }
  const template=uiLanguage==='en'?(EN[key]||key):key;
  return template.replace(/\{(\w+)\}/g,(match,name)=>Object.hasOwn(params,name)?String(params[name]):match);
 }
@@ -364,8 +374,8 @@ function settingsView(){
 <section class="section"><h3>${escapeHtml(t("语言 / Language"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("界面语言"))}<select id="language-choice"><option value="auto">${escapeHtml(t("跟随 Windows 系统语言"))}</option><option value="zh-CN">${escapeHtml(t("简体中文"))}</option><option value="en">English</option></select></label><div class="form-actions" style="justify-content:flex-start"><button id="save-language">${escapeHtml(t("保存语言设置"))}</button></div><small id="language-status" role="status"></small></section>
 <section class="section"><h3>${escapeHtml(t("Mihomo 核心"))}</h3><div class="kv"><span>${escapeHtml(t("核心文件"))}</span><span class="mono" id="core-name">—</span></div><div class="address mono" id="core-path">—</div><div class="kv"><span>${escapeHtml(t("状态"))}</span><span id="core-status"></span></div><small id="core-progress" style="display:block;color:var(--accent)"></small><div class="flex" style="margin-top:14px"><button id="core-install">${escapeHtml(t("下载 / 更新核心"))}</button><button id="core-pick" class="ghost">${escapeHtml(t("更换核心…"))}</button><button id="open-core-folder" class="ghost">${escapeHtml(t("打开核心文件所在文件夹"))}</button></div><small style="display:block;margin-top:8px">${escapeHtml(t("经下方配置的代理下载，也可直接选择本机已有的核心文件。"))}</small></section>
 <section class="section"><h3>${escapeHtml(t("核心下载代理"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("代理 URL"))}<input id="download-proxy" placeholder="${DOWNLOAD_PROXY_DEFAULT}"><small>${escapeHtml(t("默认 {proxy}；可改为 http://127.0.0.1:17890，留空表示直连下载。",{proxy:DOWNLOAD_PROXY_DEFAULT}))}</small></label><div class="segmented" aria-label="${escapeHtml(t("下载代理快捷选择"))}" style="margin-top:12px;max-width:420px">${DOWNLOAD_PROXY_PRESETS.map(([label,v])=>`<button type="button" data-dp="${v}" aria-pressed="false">${escapeHtml(t(label))}</button>`).join('')}</div><div class="form-actions" style="justify-content:flex-start"><button id="save-download-proxy">${escapeHtml(t("保存代理设置"))}</button></div><small id="download-proxy-status" role="status" style="display:block;margin-top:8px"></small></section>
-<section class="section"><h3>${escapeHtml(t("关闭窗口时"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("窗口关闭行为"))}<select id="close-behavior" aria-describedby="close-behavior-status"><option value="exit">${escapeHtml(t("退出应用并停止所有实例"))}</option><option value="tray">${escapeHtml(t("隐藏到托盘并保持实例运行"))}</option></select><small>${escapeHtml(t("决定点击窗口 ✕ 后应用的去向。"))}</small></label><small id="close-behavior-status" role="status" style="display:block;margin-top:8px"></small></section>
-</div>`;
+<section class="section"><h3>${escapeHtml(t("关闭窗口时"))}</h3><label class="field wide" style="max-width:420px">${escapeHtml(t("窗口关闭行为"))}<select id="close-behavior" aria-describedby="close-behavior-status"><option value="exit">${escapeHtml(t("退出应用并停止所有实例"))}</option>${desktopPlatform==='linux'?`<option value="tray" disabled>${escapeHtml(t("隐藏到托盘并保持实例运行"))}</option>`:`<option value="tray">${escapeHtml(t("隐藏到托盘并保持实例运行"))}</option>`}<small>${escapeHtml(t("决定点击窗口 ✕ 后应用的去向。"))}</small></label><small id="close-behavior-status" role="status" style="display:block;margin-top:8px"></small></section>
+ </div>`;
 }
 
 // ============ 异步数据加载 ============
@@ -791,7 +801,8 @@ async function loadCloseBehavior(){
   try{
     const value=await call('get_close_behavior');
     if($('close-behavior')!==select)return;
-    const normalized=typeof value==='string'?value:(value&&value.value);
+    let normalized=typeof value==='string'?value:(value&&value.value);
+    if(desktopPlatform==='linux')normalized='exit';
     if(normalized!=='exit'&&normalized!=='tray')throw new Error(t('返回了未知的关闭行为'));
     select.value=normalized;
     closeBehaviorStatus('');
@@ -831,6 +842,7 @@ async function loadAppSettings(){
   try{
     const s=await call('get_app_settings');
     if($('download-proxy')!==input)return;
+    desktopPlatform=s.platform||desktopPlatform;
     languagePreference=s.language||languagePreference;uiLanguage=s.resolved_language||uiLanguage;applyLanguage();
     const languageSelect=$('language-choice');if(languageSelect)languageSelect.value=languagePreference;
     const value=s&&typeof s.download_proxy==='string'?s.download_proxy:DOWNLOAD_PROXY_DEFAULT;

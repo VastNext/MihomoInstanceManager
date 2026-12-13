@@ -42,6 +42,18 @@ const HOOK = `
 };
 `;
 
+test('Linux 设置显示系统语言和安全退出提示，不显示 Windows 防火墙', async () => {
+  const ui = loadUi();
+  ui.setCall(async () => ({platform:'linux', language:'zh-CN', resolved_language:'zh-CN'}));
+  await ui.loadAppSettings();
+  assert.equal(ui.t('跟随 Windows 系统语言'), '跟随系统语言');
+  assert.match(ui.t('决定点击窗口 ✕ 后应用的去向。'), /Linux.*停止/);
+  assert.ok(!ui.t('已开启局域网代理，请检查 Windows 防火墙。').includes('Windows'));
+  const settings = ui.settingsView();
+  assert.match(settings, /<option value="tray" disabled>/);
+  assert.match(ui.settingsView(), /Linux 不支持隐藏到托盘/);
+});
+
 function makeElement(id) {
   const el = {
     id,

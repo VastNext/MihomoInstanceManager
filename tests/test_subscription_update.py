@@ -2,6 +2,7 @@
 
 import http.server
 import json
+import os
 import socket
 import tempfile
 import threading
@@ -152,7 +153,7 @@ class SubscriptionUpdateTests(unittest.TestCase):
                                      controller_port=self.controller_port)])
         # 假核心文件：_update_running 要求核心存在；校验调用在测试中被 mock
         self.manager.core_dir.mkdir(parents=True, exist_ok=True)
-        (self.manager.core_dir / "mihomo.exe").write_bytes(b"fake-core")
+        self.manager.core_path().write_bytes(b"fake-core")
         inst_dir = self.base / "instances" / "one"
         inst_dir.mkdir(parents=True)
         self.config_path = inst_dir / "config.yaml"
@@ -391,7 +392,7 @@ class FetchSubscriptionUrlTests(unittest.TestCase):
 
 
 class ValidateCandidateTests(unittest.TestCase):
-    """validate_candidate 直接测试：使用真实 .cmd 桩核心，验证 -t -f 调用与退出码处理。"""
+    """用本机可执行的桩核心验证 -t -f 调用与退出码处理。"""
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -405,17 +406,26 @@ class ValidateCandidateTests(unittest.TestCase):
         self.temp.cleanup()
 
     def _make_core(self, exit_code: int) -> Path:
-        core = self.base / "core.cmd"
-        core.write_bytes(f"@echo off\r\nexit /b {exit_code}\r\n".encode("ascii"))
+        if os.name == "nt":
+            core = self.base / "core.cmd"
+            core.write_bytes(f"@echo off\r\nexit /b {exit_code}\r\n".encode("ascii"))
+        else:
+            core = self.base / "core-test-double"
+            core.write_text(f"#!/bin/sh\nexit {exit_code}\n", encoding="ascii")
+            core.chmod(0o700)
         return core
 
     def test_passing_core_succeeds(self):
         self.manager.validate_candidate("one", self.candidate, self._make_core(0))
 
     def test_failing_core_raises_with_detail(self):
-        core = self.base / "core.cmd"
-        core.write_bytes(
-            b"@echo off\r\necho bad proxy in config\r\nexit /b 1\r\n")
+        if os.name == "nt":
+            core = self.base / "core.cmd"
+            core.write_bytes(b"@echo off\r\necho bad proxy in config\r\nexit /b 1\r\n")
+        else:
+            core = self.base / "core-test-double"
+            core.write_text("#!/bin/sh\necho bad proxy in config\nexit 1\n", encoding="ascii")
+            core.chmod(0o700)
         with self.assertRaises(ValueError) as ctx:
             self.manager.validate_candidate("one", self.candidate, core)
         self.assertIn("校验失败", str(ctx.exception))

@@ -44,13 +44,13 @@ class DataDirectoryTests(unittest.TestCase):
 
     def test_source_run_uses_project_data_dir(self):
         project_root = Path(portable_config.__file__).resolve().parent
-        with patch.object(sys, "frozen", False, create=True):
+        with patch.object(sys, "platform", "win32"), patch.object(sys, "frozen", False, create=True):
             self.assertEqual(default_data_dir(), project_root / "data")
 
     def test_frozen_run_uses_executable_dir_not_meipass(self):
         exe = self.base / "portable" / "MihomoInstanceManager.exe"
         meipass = self.base / "temp" / "_MEI123"
-        with patch.object(sys, "frozen", True, create=True), \
+        with patch.object(sys, "platform", "win32"), patch.object(sys, "frozen", True, create=True), \
                 patch.object(sys, "executable", str(exe)), \
                 patch.object(sys, "_MEIPASS", str(meipass), create=True):
             self.assertEqual(default_data_dir(), exe.resolve().parent / "data")
@@ -141,6 +141,12 @@ class ProxyPersistenceTests(unittest.TestCase):
 
 class ManagerProxyTests(unittest.TestCase):
     def setUp(self):
+        windows = patch('sys.platform', 'win32')
+        windows.start()
+        self.addCleanup(windows.stop)
+        machine = patch('platform.machine', return_value='AMD64')
+        machine.start()
+        self.addCleanup(machine.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.base = Path(self.temp.name)
 
@@ -225,6 +231,9 @@ class PortableCoreTests(unittest.TestCase):
             geo.assert_not_called()
 
     def test_import_core_keeps_copy_in_portable_data(self):
+        windows = patch('sys.platform', 'win32')
+        windows.start()
+        self.addCleanup(windows.stop)
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             source = base / "external.exe"
@@ -242,7 +251,7 @@ class PortableCoreTests(unittest.TestCase):
             outside = base / "old.exe"
             outside.write_bytes(b"old")
             manager.core_path_file.write_text(str(outside), encoding="utf-8")
-            self.assertEqual(manager.core_path(), manager.core_dir / "mihomo.exe")
+            self.assertEqual(manager.core_path(), manager.core_dir / ("mihomo" if sys.platform == "linux" else "mihomo.exe"))
 
     def test_occupied_proxy_port_is_rejected_during_create(self):
         import socket
