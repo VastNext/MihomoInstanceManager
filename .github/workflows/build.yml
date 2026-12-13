@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows and Linux
 
 # 打 v* 标签自动打包并发布 Release；也支持在 Actions 页面手动触发（仅出产物，不发版）
 on:
@@ -35,7 +35,7 @@ jobs:
       - name: 运行测试
         shell: pwsh
         run: |
-          python -m unittest discover -q
+          python -m unittest discover -s tests
           if ($LASTEXITCODE -ne 0) { throw 'Python tests failed.' }
           node --test
           if ($LASTEXITCODE -ne 0) { throw 'Node tests failed.' }
@@ -82,15 +82,55 @@ jobs:
           path: ${{ env.PACKAGE_NAME }}
           if-no-files-found: error
 
-      - name: 发布 Release（仅 tag 触发）
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 安装 GTK WebKit 与系统 Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1 xdg-utils
+          /usr/bin/python3 -m venv --system-site-packages .venv-linux
+          .venv-linux/bin/python -m pip install -r requirements.txt 'pywebview[gtk]>=5.1,<6'
+      - name: Linux 原生回归
+        run: |
+          .venv-linux/bin/python -m unittest discover -s tests
+          node --test
+      - name: Linux 原生打包
+        id: bundle
+        run: bash build-linux.sh
+      - name: 压缩并检查执行权限
         env:
-          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.bundle.outputs.bundle }}
           RELEASE_REF: ${{ github.ref_name }}
         run: |
-          gh release create "$env:RELEASE_REF" `
-            "$env:PACKAGE_NAME" `
-            --title "Mihomo Multi-Instance Manager $env:RELEASE_REF" `
-            --notes "Windows amd64 绿色目录版，已附带官方 Mihomo compatible 核心及许可证。解压后运行 MihomoInstanceManager.exe，请保留 _internal 和 data 文件夹。核心位于 data\core\mihomo.exe，可在全局设置更新或更换。" `
-            --generate-notes
+          SAFE_REF="$(printf '%s' "$RELEASE_REF" | tr -c 'a-zA-Z0-9._-' '-')"
+          PACKAGE="MihomoInstanceManager-$SAFE_REF-linux-amd64.tar.gz"
+          test -x "$BUNDLE/MihomoInstanceManager"
+          tar -czf "$PACKAGE" -C "$(dirname "$BUNDLE")" MihomoInstanceManager
+          tar -tzf "$PACKAGE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-amd64
+          path: MihomoInstanceManager-*-linux-amd64.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [build, linux]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: 聚合两个原生发行包
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_REF: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_REF" release-assets/* --title "Mihomo Multi-Instance Manager $RELEASE_REF" --notes "Windows amd64 保持绿色目录版并附核心；Linux amd64 为 Ubuntu 24.04 GTK/WebKit 目录包，在设置中下载或导入核心，数据位于 XDG 用户目录。Linux 首版不启用托盘，关闭窗口停止实例并退出。真实桌面验收状态见仓库 docs/linux-desktop.md。" --generate-notes

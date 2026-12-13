@@ -4,6 +4,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from tray_runtime import (DEFAULT_CLOSE_ACTION, TrayRuntime,
@@ -55,6 +56,9 @@ class FakeIcon:
 
 class TrayRuntimeTests(unittest.TestCase):
     def setUp(self):
+        windows = patch('sys.platform', 'win32')
+        windows.start()
+        self.addCleanup(windows.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.base = Path(self.temp.name)
         self.settings = self.base / "tray-settings.json"

@@ -16,7 +16,7 @@ class LanguageTests(unittest.TestCase):
     def test_all_backend_templates_have_matching_parameters_and_english(self):
         root = Path(__file__).resolve().parent.parent
         import re
-        for filename in ('webview_app.py', 'instance_manager.py', 'mihomo_api.py', 'portable_config.py', 'tray_runtime.py'):
+        for filename in ('webview_app.py', 'instance_manager.py', 'mihomo_api.py', 'portable_config.py', 'tray_runtime.py', 'desktop_platform.py', 'linux_desktop.py'):
             tree = ast.parse((root / filename).read_text(encoding='utf-8'))
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name) or node.func.id != 't':
@@ -82,7 +82,8 @@ class BridgeLanguageTests(unittest.TestCase):
         self.assertEqual(self.bridge._window.create_file_dialog.call_args.kwargs['file_types'],
                          ('YAML files (*.yaml;*.yml)', 'All files (*.*)'))
         self.bridge.set_language('zh-CN')
-        self.bridge.choose_core_file()
+        with patch('sys.platform', 'win32'):
+            self.bridge.choose_core_file()
         self.assertEqual(self.bridge._window.create_file_dialog.call_args.kwargs['file_types'],
                          ('Windows 程序 (*.exe)', '所有文件 (*.*)'))
 

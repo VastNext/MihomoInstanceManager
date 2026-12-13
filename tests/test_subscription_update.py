@@ -152,7 +152,7 @@ class SubscriptionUpdateTests(unittest.TestCase):
                                      controller_port=self.controller_port)])
         # 假核心文件：_update_running 要求核心存在；校验调用在测试中被 mock
         self.manager.core_dir.mkdir(parents=True, exist_ok=True)
-        (self.manager.core_dir / "mihomo.exe").write_bytes(b"fake-core")
+        self.manager.core_path().write_bytes(b"fake-core")
         inst_dir = self.base / "instances" / "one"
         inst_dir.mkdir(parents=True)
         self.config_path = inst_dir / "config.yaml"

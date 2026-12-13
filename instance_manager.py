@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from desktop_platform import core_name, core_asset_name, extract_linux_core, validate_linux_core, open_directory
 
 from portable_config import (DEFAULT_DOWNLOAD_PROXY, PROXY_SETTINGS_FILENAME,
                              ensure_writable_dir, load_download_proxy,
@@ -67,6 +68,7 @@ class InstanceManager:
         self.catalog_path = base / "instances.json"
         self.core_path_file = base / "core-path.txt"
         self.core_dir = base / "core"
+        # 服务版可指定包内核心，桌面版仍使用原有 Windows 路径。
         self._injected_core_path = core_path.resolve() if core_path is not None else None
         self.proxy_settings_path = base / PROXY_SETTINGS_FILENAME
         self.core_dir.mkdir(parents=True, exist_ok=True)
@@ -508,15 +510,18 @@ class InstanceManager:
 
     def core_path(self) -> Path:
         # 绿色版搬迁目录后不能继续引用旧电脑/旧 C 盘的绝对路径。
-        return self._injected_core_path or self.core_dir / DEFAULT_CORE_NAME
+        return self._injected_core_path or self.core_dir / core_name()
 
     def import_core(self, source: Path) -> Path:
         """将用户选择的核心复制进绿色版数据目录，不保留外部绝对路径。"""
         source = Path(source)
-        if not source.is_file() or source.suffix.lower() != ".exe":
+        if not source.is_file() or (sys.platform != "linux" and source.suffix.lower() != ".exe"):
             raise ValueError(t("请选择有效的 Mihomo EXE 核心文件。", "Select a valid Mihomo EXE core file."))
         target = self.core_path()
         if source.resolve() == target.resolve():
+            if sys.platform == "linux":
+                validate_linux_core(source)
+                source.chmod(0o700)
             return target
         if any(self.is_running(item.id) for item in self.list_instances()):
             raise ValueError(t("请先停止当前管理器启动的实例，再更换核心文件。", "Stop instances started by this manager before replacing the core."))
@@ -525,6 +530,9 @@ class InstanceManager:
             shutil.copyfile(source, staged)
             if not staged.stat().st_size:
                 raise ValueError(t("核心文件为空，未执行替换。", "Core file is empty; replacement cancelled."))
+            if sys.platform == "linux":
+                validate_linux_core(staged)
+                staged.chmod(0o700)
             staged.replace(target)
         finally:
             staged.unlink(missing_ok=True)
@@ -536,7 +544,7 @@ class InstanceManager:
         return _build_opener(proxy)
 
     def install_latest_core(self, progress=None, proxy: str | None = None) -> Path:
-        """Fetch and safely install the official Windows amd64 release asset.
+        """安全安装当前桌面平台的官方 amd64 核心资产。
 
         默认使用用户保存的下载代理（初始为 ``DEFAULT_DOWNLOAD_PROXY``）；
         传 ``proxy`` 可临时覆盖，传空字符串表示显式直连。下载严格使用该配置，
@@ -558,7 +566,7 @@ class InstanceManager:
             if not re.fullmatch(r"[0-9A-Za-z.+_-]+", version):
                 raise ValueError(t("官方发布版本号格式无效。", "Invalid official release version format."))
             # 默认 amd64 构建自 v1.18+ 为 GOAMD64=v3（需 AVX2）；compatible 为 v1 全兼容
-            asset_name = f"mihomo-windows-amd64-compatible-v{version}.zip"
+            asset_name = core_asset_name(version)
             asset = next((a for a in release.get("assets", []) if a.get("name") == asset_name), None)
             from urllib.parse import urlparse
             asset_url = str(asset.get("browser_download_url", "")) if asset else ""
@@ -584,21 +592,26 @@ class InstanceManager:
                 expected_size = int(asset.get("size", 0) or 0)
                 if expected_size and total != expected_size:
                     raise ValueError(t("下载文件大小与 GitHub 发布资产信息不一致。", "Download size does not match the GitHub release asset information."))
-                with zipfile.ZipFile(archive) as zf:
-                    entries = zf.infolist()
-                    expected = "mihomo-windows-amd64-compatible.exe"
-                    if len(entries) != 1 or entries[0].is_dir() or entries[0].filename != expected or entries[0].file_size <= 0 or entries[0].file_size > 250_000_000:
-                        raise ValueError(t("压缩包内容不符合预期，已拒绝安装。", "Unexpected archive contents; installation refused."))
-                    extracted = Path(temp) / expected
-                    with zf.open(entries[0]) as src, extracted.open("wb") as dst: shutil.copyfileobj(src, dst)
+                if sys.platform == "linux":
+                    extracted = Path(temp) / "mihomo"
+                    with archive.open("rb") as source:
+                        extract_linux_core(source, extracted)
+                else:
+                    with zipfile.ZipFile(archive) as zf:
+                        entries = zf.infolist()
+                        expected = "mihomo-windows-amd64-compatible.exe"
+                        if len(entries) != 1 or entries[0].is_dir() or entries[0].filename != expected or entries[0].file_size <= 0 or entries[0].file_size > 250_000_000:
+                            raise ValueError(t("压缩包内容不符合预期，已拒绝安装。", "Unexpected archive contents; installation refused."))
+                        extracted = Path(temp) / expected
+                        with zf.open(entries[0]) as src, extracted.open("wb") as dst: shutil.copyfileobj(src, dst)
                 if not extracted.is_file() or extracted.stat().st_size == 0: raise ValueError(t("解压后的核心文件为空。", "Extracted core file is empty."))
-                target = self.core_dir / DEFAULT_CORE_NAME
-                staged = Path(temp) / (DEFAULT_CORE_NAME + ".new")
-                shutil.copyfile(extracted, staged)
+                target = self.core_dir / core_name()
+                staged = Path(temp) / (core_name() + ".new")
+                shutil.copy2(extracted, staged)
                 backup = None
                 try:
                     if target.exists():
-                        backup = Path(temp) / (DEFAULT_CORE_NAME + ".old")
+                        backup = Path(temp) / (core_name() + ".old")
                         target.replace(backup)
                     staged.replace(target)
                     self.save_core_path(target)
@@ -619,7 +632,4 @@ class InstanceManager:
 
     def open_folder(self, instance_id: str) -> None:
         folder = self.instances_dir / instance_id
-        if sys.platform == "win32":
-            subprocess.Popen(["explorer.exe", str(folder)])
-        else:
-            raise ValueError(t("打开实例文件夹只支持 Windows。", "Opening instance folders is only supported on Windows."))
+        open_directory(folder)
