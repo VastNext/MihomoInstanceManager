@@ -62,7 +62,7 @@ class MacDesktopTests(unittest.TestCase):
 
     def test_macos_system_language_and_window_activation(self):
         preferred = SimpleNamespace(NSLocale=SimpleNamespace(preferredLanguages=lambda: ['zh-Hans-CN', 'en-US']))
-        with patch.dict(sys.modules, {'Foundation': preferred}):
+        with patch('language_settings.os.name', 'posix'), patch.dict(sys.modules, {'Foundation': preferred}):
             self.assertEqual(system_ui_language(), 'zh-CN')
         window = Mock()
         helper = SimpleNamespace(callAfter=Mock())
