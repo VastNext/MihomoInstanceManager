@@ -3,21 +3,22 @@ name: Build fnOS FPK
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths:
       - '.github/workflows/build-fnos.yml'
       - 'packaging/fnos/**'
       - 'fnos_service.py'
       - 'fnos.html'
       - 'instance_manager.py'
+      - 'desktop_platform.py'
       - 'portable_config.py'
       - 'language_settings.py'
       - 'assets/app.ico'
       - 'tests/test_fnos_*.py'
       - 'tests/fnos_*.test.js'
   workflow_dispatch:
+  workflow_call:
 
-# 标签构建也只上传 artifact，不与 Windows workflow 竞争 Release。
+# 正式标签由主工作流调用，避免重复构建和并发创建 Release。
 permissions:
   contents: read
 
@@ -76,6 +77,13 @@ jobs:
           download 'https://raw.githubusercontent.com/MetaCubeX/mihomo/0455d0d28c4526937380505153e65a843d8612e8/LICENSE' "$FNOS_TEST_CORE_LICENSE"
           download 'https://files.pythonhosted.org/packages/75/e4/2c27590dfc9992f73aabbeb9241ae20220bd9452df27483b6e56d3975cc5/PyYAML-6.0.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl' "$FNOS_TEST_WHEEL"
 
+      - name: 按正式标签设置飞牛安装版本
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sed -i "s/^version=.*/version=${GITHUB_REF_NAME#v}/" packaging/fnos/manifest
+          grep -Fx "version=${GITHUB_REF_NAME#v}" packaging/fnos/manifest
+
       - name: 校验固定输入并构建 FPK
         run: |
           set -euo pipefail
@@ -110,6 +118,11 @@ jobs:
           checksums = output / 'SHA256SUMS'
           checksums.write_text(f'{hashlib.sha256(artifact.read_bytes()).hexdigest()}  {artifact.name}\n', encoding='ascii')
           packages = Path(os.environ['RUNNER_TEMP']) / 'fnos-artifacts'
+          if os.environ['GITHUB_REF_TYPE'] == 'tag':
+              import shutil
+              name = f'MihomoInstanceManager-{os.environ["GITHUB_REF_NAME"]}-fnos-x86_64.fpk'
+              shutil.copyfile(artifact, packages / name)
+              (packages / (name + '.sha256')).write_text(f'{hashlib.sha256(artifact.read_bytes()).hexdigest()}  {name}\n', encoding='ascii')
           archive = packages / f'MihomoInstanceManager-fnos-x86_64-{os.environ["GITHUB_SHA"]}.zip'
           with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED) as bundle:
               bundle.write(artifact, artifact.name)

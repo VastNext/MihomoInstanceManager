@@ -17,7 +17,7 @@ ROOT = PACKAGE.parents[1]
 CORE_SHA256 = "2763f5b414527f7baf6dc57e3f82f3ab561eedf34bfd7c2f2cde1f7e592efe06"
 CORE_LICENSE_SHA256 = "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
 WHEEL_SHA256 = "3ad2a3decf9aaba3d29c8f537ac4b243e36bef957511b4766cb0057d32b0be85"
-PAYLOAD = ("fnos_service.py", "fnos.html", "instance_manager.py", "portable_config.py", "language_settings.py")
+PAYLOAD = ("fnos_service.py", "fnos.html", "instance_manager.py", "desktop_platform.py", "portable_config.py", "language_settings.py")
 TEMPLATES = ("manifest", "config/privilege", "config/resource", "app/control.py", "app/ui/config",
              "cmd/main", "cmd/install_callback", "cmd/config_callback", "cmd/upgrade_init", "cmd/uninstall_init",
              "wizard/install", "wizard/config")

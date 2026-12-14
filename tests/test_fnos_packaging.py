@@ -27,6 +27,16 @@ def load_build():
 
 
 class PackagingTests(unittest.TestCase):
+    def test_packaged_sources_import_without_checkout(self):
+        import runpy
+        build = runpy.run_path(str(PACKAGE / 'build.py'))
+        with tempfile.TemporaryDirectory() as folder:
+            for name in build['PAYLOAD']:
+                shutil.copyfile(build['ROOT'] / name, Path(folder) / name)
+            subprocess.run([sys.executable, '-I', '-c',
+                            'import sys; sys.path.insert(0, sys.argv[1]); import fnos_service', folder],
+                           cwd=folder, check=True)
+
     def test_fnpack_build_command_probes_flags(self):
         build = load_build()
         for help_text, flags in (

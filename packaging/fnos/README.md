@@ -20,7 +20,7 @@
 
 ## GitHub Actions 构建和下载
 
-独立工作流 `.github/workflows/build-fnos.yml`（Actions 中名为 **Build fnOS FPK**）使用 GitHub 托管的 `ubuntu-22.04`、Python 3.11 和 Node 20。`main` 上修改飞牛打包、运行时输入、图标、飞牛测试或该 workflow 时自动运行；推送 `v*` 标签也运行（GitHub 的标签推送不应用 paths 过滤），支持手动触发。**包括标签构建在内都只上传 artifact，不创建或修改 Release**，因此不与 Windows 发版竞争。只授予 `contents: read`，检出不保留凭据，无自托管 runner、NAS 连接、签名密钥或自定义 Secret。
+`.github/workflows/build-fnos.yml` 在飞牛相关主线变更或手动触发时生成测试产物。正式 `v主.次.修订` 标签由主工作流调用同一构建，安装版本取自标签。所有平台验证通过后，在 Release 下载 `*-fnos-x86_64.fpk` 和 `SHA256SUMS`，校验后在飞牛应用中心手动安装。测试 ZIP 不需要上传到 NAS。构建不连接 NAS，不能替代真机安装验证。
 
 1. 将 workflow 及它引用的源码、`packaging/fnos/`、飞牛测试一起推送到仓库；仅存在于本地的未跟踪文件不会进入 CI。手动触发入口需要 workflow 已存在于默认分支。
 2. 打开仓库 **Actions → Build fnOS FPK → Run workflow**，选择包含完整飞牛源码的分支，再点击 **Run workflow**。

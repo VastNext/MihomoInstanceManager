@@ -1,4 +1,4 @@
-name: Build Windows and Linux
+name: Build Mihomo Instance Manager
 
 # 打 v* 标签自动打包并发布 Release；也支持在 Actions 页面手动触发（仅出产物，不发版）
 on:
@@ -8,9 +8,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  fnos:
+    uses: ./.github/workflows/build-fnos.yml
+
   build:
     runs-on: windows-latest
     steps:
@@ -119,18 +122,26 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, linux]
-    if: startsWith(github.ref, 'refs/tags/')
+    needs: [build, linux, fnos]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
-      - name: 聚合两个原生发行包
+      - name: 核验并发布全部平台附件
+        working-directory: release-assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_REF: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_REF" release-assets/* --title "Mihomo Multi-Instance Manager $RELEASE_REF" --notes "Windows amd64 保持绿色目录版并附核心；Linux amd64 为 Ubuntu 24.04 GTK/WebKit 目录包，在设置中下载或导入核心，数据位于 XDG 用户目录。Linux 首版不启用托盘，关闭窗口停止实例并退出。真实桌面验收状态见仓库 docs/linux-desktop.md。" --generate-notes
+          prefix="MihomoInstanceManager-$RELEASE_REF"
+          files=("$prefix-windows-amd64.zip" "$prefix-linux-amd64.tar.gz" "$prefix-fnos-x86_64.fpk")
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum -c "$prefix-fnos-x86_64.fpk.sha256"
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$RELEASE_REF" --verify-tag "${files[@]}" SHA256SUMS --title "Mihomo Multi-Instance Manager $RELEASE_REF" --notes "Windows 绿色版附核心；Ubuntu 24.04 在设置中安装核心，关闭窗口即退出。飞牛 x86_64 使用 FPK 手动安装，详见 packaging/fnos/README.md。" --generate-notes
