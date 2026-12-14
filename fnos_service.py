@@ -578,8 +578,12 @@ class FnosService:
             finally:
                 sock.close()
         else:
+            # 测试环境的非 Linux 主机可能无法反向解析主机名；UDP connect 只选路、不发送数据。
             try:
-                addresses = {entry[4][0] for entry in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)}
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                    probe.connect(("192.0.2.1", 9))
+                    address = probe.getsockname()[0]
+                addresses = {address} if address and address != "0.0.0.0" else set()
             except OSError:
                 return []
         return sorted(address for address in addresses

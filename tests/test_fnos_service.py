@@ -225,7 +225,8 @@ authentication: ['fixture-user:fixture-secret']
         for extra in ("Content-Length: 2\r\n", "Transfer-Encoding: chunked\r\n"):
             self.assertEqual(400, self.request("POST", headers=headers + extra, body=b"{}")[0])
         self.assertEqual(400, self.request("POST", headers=headers, body=b'{"name":1,"name":2}')[0])
-        self.assertEqual(413, self.request("POST", headers=headers, body=b" " * 10241)[0])
+        # 服务在读取正文前按声明长度拒绝；只发请求头可避免客户端被 TCP reset。
+        self.assertEqual(413, self.request("POST", headers=headers + "Content-Length: 10241\r\n")[0])
 
     def test_explicit_origin_list_accepts_only_normalized_trusted_origins(self):
         service = FnosService(self.service.appdest, self.service.vardir, gateway_uid=123,

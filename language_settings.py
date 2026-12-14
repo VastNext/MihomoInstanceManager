@@ -31,14 +31,14 @@ def _macos_ui_language() -> str:
 def system_ui_language() -> str:
     """优先桌面系统语言，失败后尝试区域设置，最终回退英文。"""
     tag = ""
-    if sys.platform == "darwin":
-        tag = _macos_ui_language()
-    elif os.name == "nt":
+    if os.name == "nt":
         try:
             import ctypes
             tag = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")
         except (AttributeError, OSError, ValueError):
             tag = ""
+    elif sys.platform == "darwin":
+        tag = _macos_ui_language()
     if not tag:
         try:
             tag = locale.getlocale()[0] or ""
