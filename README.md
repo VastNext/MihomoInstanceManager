@@ -1,19 +1,19 @@
 # Mihomo 多实例管理器
 
-**Mihomo Multi-Instance Manager**：一个 Windows 管理界面，同时运行多个独立 Mihomo 核心进程，各自使用独立订阅、配置与代理端口。
+**Mihomo Multi-Instance Manager**：一个跨平台桌面管理界面（Windows / Linux / macOS，另提供飞牛 NAS 版），同时运行多个独立 Mihomo 核心进程，各自使用独立订阅、配置与代理端口。三个桌面版共用同一套 HTML 界面与交互，仅按平台替换桌面后端。
 
 <p align="center">
   <img src="assets/app.png" alt="Mihomo 多实例管理器图标" width="96">
 </p>
 
 <p align="center"><strong>让不同应用连接各自的 HTTP / SOCKS5 代理入口，而不是反复切换同一份订阅。</strong></p>
-<p align="center">A lightweight Mihomo GUI client for Windows with multiple instances, independent subscriptions and proxy ports.</p>
+<p align="center">A lightweight Mihomo GUI client for Windows, Linux and macOS with multiple instances, independent subscriptions and proxy ports.</p>
 <p align="center"><strong>不支持系统代理接管与 TUN 模式 · No system proxy integration or TUN mode</strong></p>
 <p align="center">简体中文 · <a href="README.en.md">English</a> · <a href="https://github.com/VastNext/MihomoInstanceManager/releases/latest">下载最新版 / Download</a></p>
 
 [使用教程](docs/使用教程.md) · [项目介绍](docs/项目介绍.md) · [中文文档站](https://vastnext.github.io/MihomoInstanceManager/)
 
-> **管理器自身单实例，不代表 Mihomo 核心单实例。** 同一 Windows 会话只打开一个管理器窗口，窗口内可以同时启动多个核心。项目不接管系统代理、不启用 TUN，也不是 Clash Verge Rev 的替代实现或功能等价版本。
+> **管理器自身单实例，不代表 Mihomo 核心单实例。** 同一桌面用户会话只打开一个管理器窗口，窗口内可以同时启动多个核心。项目不接管系统代理、不启用 TUN，也不是 Clash Verge Rev 的替代实现或功能等价版本。
 
 ## 简介
 
@@ -23,7 +23,7 @@ Mihomo 多实例管理器提供订阅管理、策略组与节点切换、延迟�
 
 例如，开发工具连接实例 A 的 `127.0.0.1:17891`，另一个支持代理设置的应用连接实例 B 的 `127.0.0.1:17892`。两者可以使用不同订阅、分别切换节点和停止运行。**远端实际出口是否不同取决于节点与规则**：两个节点可能共用出口，规则也可能将请求直连。
 
-本项目是独立实现，并非 Clash Verge Rev 的官方版本或代码分支；功能范围也不等同于 Clash Verge Rev。当前使用 Python + WebView2，发行平台为 Windows amd64。
+本项目是独立实现，并非 Clash Verge Rev 的官方版本或代码分支；功能范围也不等同于 Clash Verge Rev。当前使用 Python + 系统 WebView 后端（Windows WebView2、Linux GTK/WebKit、macOS Cocoa/WKWebView），发行平台为 Windows amd64、Ubuntu 24.04 amd64、macOS x86_64/arm64，以及飞牛 x86_64 FPK。
 
 ## 功能
 
@@ -33,26 +33,27 @@ Mihomo 多实例管理器提供订阅管理、策略组与节点切换、延迟�
 - **节点延迟测试**：单节点点击重测，批量并发测试显示进度及成功、超时、失败状态。
 - **运行状态**：查看连接数、累计流量、连接列表、只读规则和实例日志；支持关闭单条或全部连接。
 - **本机与局域网访问**：默认只允许本机使用代理端口，可按实例开启局域网访问；控制 API 始终仅监听 `127.0.0.1`。
-- **系统托盘**：支持关窗退出或隐藏到托盘，关闭行为可保存。
-- **管理器单窗口运行**：同一 Windows 会话只运行一个管理器；再次启动会唤起已有窗口，包括已隐藏到托盘的窗口，不会启动第二份管理器。该限制不影响管理器内多个 Mihomo 核心并行。
-- **绿色目录版**：核心、配置、日志、设置和 WebView 用户数据存放在 EXE 同级 `data/`，无需安装 Python。
+- **系统托盘（Windows）**：Windows 支持关窗退出或隐藏到托盘，关闭行为可保存；Linux 与 macOS 首版禁用未经桌面实测的托盘，关闭窗口会停止实例并退出。
+- **管理器单窗口运行**：同一桌面用户会话只运行一个管理器；再次启动会唤起已有窗口，不会启动第二份管理器。该限制不影响管理器内多个 Mihomo 核心并行。
+- **绿色目录版（Windows）**：核心、配置、日志、设置和 WebView 用户数据存放在 EXE 同级 `data/`，无需安装 Python。
+- **Linux / macOS 数据目录**：Linux 使用 XDG（默认 `~/.local/share/mihomo-instance-manager`），macOS 使用 `~/Library/Application Support/MihomoInstanceManager`，不写安装目录或 `.app` 包。
 - **内核管理**：CI 发行包默认附带官方 Mihomo compatible 核心；支持更新、手动更换和打开核心目录，可配置本机下载代理。
 
 ### 明确不支持
 
 - **系统代理接管**：不会修改 Windows 系统代理。需要在目标应用中手动填写代理地址。
 - **TUN 模式**：不会创建虚拟网卡、开启 TUN 或接管整机流量；导入配置时会关闭 TUN。
-- 当前不提供 macOS / Linux 发行包，也不提供 Clash Verge Rev 的全部功能。
+- 桌面发行覆盖 Windows、Ubuntu 24.04 与 macOS x86_64/arm64，飞牛提供 x86_64 FPK；不承诺其他发行版或架构，也不提供 Clash Verge Rev 的全部功能。
 
 ## 下载与使用
 
-1. 从 [Releases](https://github.com/VastNext/MihomoInstanceManager/releases/latest) 下载 Windows amd64 ZIP。
+1. 从 [Releases](https://github.com/VastNext/MihomoInstanceManager/releases/latest) 下载对应平台包：Windows amd64 ZIP、Ubuntu 24.04 amd64 tar.gz、macOS Intel（x86_64）或 Apple Silicon（arm64）DMG，或飞牛 x86_64 FPK。各平台包与 `SHA256SUMS` 一并发布。
 2. 解压到具有写入权限的目录，运行 `MihomoInstanceManager.exe`。
 3. 新建实例，填写订阅地址或导入本地 YAML。默认从 `17891` 开始递增分配代理端口，可手动调整。
 4. 启动实例，在代理页选择策略组和节点。
 5. 复制应用连接地址，例如 `http://127.0.0.1:17891`，填入目标应用的代理设置。HTTP 和 SOCKS5 共用该 mixed port。
 
-需要同时运行两个订阅、为应用填写 HTTP / SOCKS5 地址或排查端口冲突？参见[完整使用教程](docs/使用教程.md)。应用必须主动使用对应代理；本项目不会自动按进程分流整机流量。
+需要同时运行两个订阅、为应用填写 HTTP / SOCKS5 地址或排查端口冲突？参见[完整使用教程](docs/使用教程.md)。应用必须主动使用对应代理；本项目不会自动按进程分流整机流量。平台安装与限制见 [Linux 桌面说明](docs/linux-desktop.md)、[macOS 桌面说明](docs/macos-desktop.md) 与 [飞牛说明](packaging/fnos/README.md)。
 
 项目展示名调整为 **Mihomo Multi-Instance Manager / Mihomo 多实例管理器**，仓库地址、`MihomoInstanceManager.exe` 文件名和 `data/` 目录保持不变。
 
@@ -83,11 +84,11 @@ Windows 需具有可用的 WebView2 Runtime。目录版不需要单文件版的�
 
 ### 界面语言与版本状态
 
-从 v0.2.0 起，“全局设置 → 语言 / Language”支持跟随 Windows 系统语言（`auto`，默认）、简体中文（`zh-CN`）和 English（`en`）。中文系统默认中文，其他系统语言默认英文；选择后点击“保存语言设置”，界面即时更新，窗口原生标题及托盘等启动时文案需重启更新。用户节点名、配置内容和核心原始日志不会被翻译。
+从 v0.2.0 起，“全局设置 → 语言 / Language”支持跟随系统语言（`auto`，默认）、简体中文（`zh-CN`）和 English（`en`）。中文系统默认中文，其他系统语言默认英文；选择后点击“保存语言设置”，界面即时更新，窗口原生标题及托盘等启动时文案需重启更新。用户节点名、配置内容和核心原始日志不会被翻译。
 
 ### 关闭窗口会停止实例吗？
 
-默认“退出应用”会停止**当前管理器进程启动并仍在跟踪的实例**，不必逐个停止。选择“隐藏到托盘”后，关窗保留实例运行，托盘菜单“退出”才会停止实例并退出。强制结束、崩溃或其他进程留下的实例不保证能自动清理。
+默认“退出应用”会停止**当前管理器进程启动并仍在跟踪的实例**，不必逐个停止。Windows 选择“隐藏到托盘”后，关窗保留实例运行，托盘菜单“退出”才会停止实例并退出。Linux 与 macOS 首版关闭窗口会直接停止实例并退出，不隐藏到托盘。强制结束、崩溃或其他进程留下的实例不保证能自动清理。
 
 ### 数据与备份
 
@@ -112,7 +113,7 @@ node --test tests/ui_preview.test.js
 
 产物位于 `dist/MihomoInstanceManager/`。构建使用暂存目录，只更新管理器与 `_internal/`，保留已有 `data/`；运行中的管理器需先退出。`build.ps1 -IncludeCore` 额外检查本地发行目录中已有核心，不负责下载。
 
-推送 `v*` 标签会触发 GitHub Actions：Windows 和 Ubuntu 24.04 分别原生测试与构建，两者成功后聚合发布。Windows ZIP 附带官方 compatible 核心、版本、许可证和源码地址；Linux tar.gz 首次通过设置下载或导入核心。包中**不包含本机订阅与用户数据**；任一构建失败不会执行 release 聚合。
+推送 `v*` 标签会触发 GitHub Actions：Windows、Ubuntu 24.04、macOS Intel / Apple Silicon 各自先运行 Python 与 Node 测试，再原生构建平台包；飞牛任务构建并测试 FPK。全部成功后由单一 Release 任务聚合发布 Windows ZIP、Linux tar.gz、macOS 双架构 DMG、fnOS FPK 与 `SHA256SUMS`。任一测试或构建失败不会执行 release 聚合；包中**不包含本机订阅与用户数据**。Windows ZIP 附带官方 compatible 核心，Linux、macOS 首次通过设置下载或导入核心。
 
 ## 致谢
 
@@ -122,6 +123,10 @@ node --test tests/ui_preview.test.js
 
 随包核心的许可证与源码地址位于 `data/core/`；项目与依赖的授权信息以各自仓库及随包文件为准。
 
-## Linux 桌面实施
+## 其他平台说明
 
-Ubuntu 24.04 amd64 GTK/WebKit 版本的安装、数据目录、安全退出、原生构建与真实验证限制见 [Linux 桌面说明](docs/linux-desktop.md)。Windows 绿色版行为不变；Linux 目前尚未完成真实桌面验收，不代表支持 NAS、macOS 或 TUN。
+- **Linux 桌面**：Ubuntu 24.04 amd64 GTK/WebKit，见 [Linux 桌面说明](docs/linux-desktop.md)。
+- **macOS 桌面**：Intel x86_64 / Apple Silicon arm64，共用同一 HTML 界面；当前为 ad-hoc 签名、未公证，见 [macOS 桌面说明](docs/macos-desktop.md) 与真实验收限制。
+- **飞牛 NAS**：x86_64 FPK，包内使用飞牛生命周期与网关鉴权，见 [飞牛打包说明](packaging/fnos/README.md)。
+
+Linux 与 macOS 目前尚未完成真实桌面交互验收，所有平台均不提供 TUN 或系统代理接管。

@@ -25,7 +25,7 @@ from instance_manager import Instance, InstanceManager
 from mihomo_api import MihomoApi
 from tray_runtime import TrayRuntime
 from single_instance import SingleInstance
-from desktop_platform import open_directory
+from desktop_platform import open_directory, mac_clipboard
 from language_settings import FILENAME as LANGUAGE_SETTINGS_FILENAME, load_language, save_language, resolve_language
 from language_settings import _language, translate as t
 
@@ -138,7 +138,9 @@ def config_ports_match(instances_dir: Path, instance_id: str,
 
 
 def copy_to_clipboard(text: str) -> None:
-    """Windows 剪贴板写入（CF_UNICODETEXT），不依赖 Tk。"""
+    """调用桌面原生剪贴板，不依赖 Tk。"""
+    if sys.platform == 'darwin':
+        return mac_clipboard(text)
     if sys.platform == "linux":
         from linux_desktop import clipboard_text
         return clipboard_text(text)
@@ -210,7 +212,9 @@ def copy_to_clipboard(text: str) -> None:
 
 
 def read_clipboard_text() -> str:
-    """读取 Windows 剪贴板文本（CF_UNICODETEXT）；非文本内容返回空串。"""
+    """读取桌面剪贴板文本。"""
+    if sys.platform == 'darwin':
+        return mac_clipboard()
     if sys.platform == "linux":
         from linux_desktop import clipboard_text
         return clipboard_text()
@@ -715,7 +719,7 @@ class Bridge:
     def choose_core_file(self) -> str:
         result = self._window.create_file_dialog(
             webview.OPEN_DIALOG, allow_multiple=False,
-            file_types=((t("Linux 核心 (*)", "Linux core (*)"),) if sys.platform == "linux" else
+            file_types=(() if sys.platform in ('linux', 'darwin') else
                         (t("Windows 程序 (*.exe)", "Windows programs (*.exe)"), t("所有文件 (*.*)", "All files (*.*)"))))
         return result[0] if result else ""
 
@@ -773,7 +777,7 @@ def _run_window(guard: SingleInstance) -> None:
     try:
         tray.start()
         webview.start(lambda: guard.listen(tray.show_window),
-                      gui="gtk" if sys.platform == "linux" else None,
+                      gui={'linux': 'gtk', 'darwin': 'cocoa'}.get(sys.platform),
                       localization=native_localization(language),
                       private_mode=False, storage_path=str(manager.data_dir / "webview"))
     finally:

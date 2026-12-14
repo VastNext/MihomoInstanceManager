@@ -121,8 +121,65 @@ jobs:
           path: MihomoInstanceManager-*-linux-amd64.tar.gz
           if-no-files-found: error
 
+  macos:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+            artifact: macos-x86_64
+          - runner: macos-15
+            arch: arm64
+            artifact: macos-arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 安装 Python 依赖
+        run: python -m pip install -r requirements.txt
+      - name: macOS 原生回归
+        run: |
+          python -m unittest discover -s tests
+          node --test
+      - name: macOS 原生打包
+        id: bundle
+        env:
+          PYTHON: python
+        run: bash build-macos.sh
+      - name: 生成 DMG 并校验
+        id: package
+        env:
+          BUNDLE: ${{ steps.bundle.outputs.app }}
+          RELEASE_REF: ${{ github.ref_name }}
+        run: |
+          SAFE_REF="$(printf '%s' "$RELEASE_REF" | tr -c 'a-zA-Z0-9._-' '-')"
+          PACKAGE="MihomoInstanceManager-$SAFE_REF-macos-$ARCH.dmg"
+          STAGE="$(mktemp -d "$RUNNER_TEMP/dmg.XXXXXX")"
+          mkdir -p "$STAGE/stage"
+          ditto "$BUNDLE" "$STAGE/stage/MihomoInstanceManager.app"
+          ln -s /Applications "$STAGE/stage/Applications"
+          hdiutil create -volname "MihomoInstanceManager" -srcfolder "$STAGE/stage" -ov -format UDZO "$PACKAGE"
+          hdiutil verify "$PACKAGE"
+          test -s "$PACKAGE"
+          echo "PACKAGE=$PACKAGE" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ steps.package.outputs.PACKAGE }}
+          if-no-files-found: error
+
   release:
-    needs: [build, linux, fnos]
+    needs: [build, linux, macos, fnos]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     permissions:
       contents: write
@@ -140,8 +197,8 @@ jobs:
           RELEASE_REF: ${{ github.ref_name }}
         run: |
           prefix="MihomoInstanceManager-$RELEASE_REF"
-          files=("$prefix-windows-amd64.zip" "$prefix-linux-amd64.tar.gz" "$prefix-fnos-x86_64.fpk")
+          files=("$prefix-windows-amd64.zip" "$prefix-linux-amd64.tar.gz" "$prefix-macos-x86_64.dmg" "$prefix-macos-arm64.dmg" "$prefix-fnos-x86_64.fpk")
           for file in "${files[@]}"; do test -s "$file"; done
           sha256sum -c "$prefix-fnos-x86_64.fpk.sha256"
           sha256sum "${files[@]}" > SHA256SUMS
-          gh release create "$RELEASE_REF" --verify-tag "${files[@]}" SHA256SUMS --title "Mihomo Multi-Instance Manager $RELEASE_REF" --notes "Windows 绿色版附核心；Ubuntu 24.04 在设置中安装核心，关闭窗口即退出。飞牛 x86_64 使用 FPK 手动安装，详见 packaging/fnos/README.md。" --generate-notes
+          gh release create "$RELEASE_REF" --verify-tag "${files[@]}" SHA256SUMS --title "Mihomo Multi-Instance Manager $RELEASE_REF" --notes "Windows 绿色版附核心；Ubuntu 24.04 与 macOS 共用同一 HTML 界面并在设置中安装核心。macOS Intel/Apple Silicon DMG 为单架构应用，仅做 ad-hoc 签名，未经 Apple 公证。飞牛 x86_64 使用 FPK 手动安装，详见 packaging/fnos/README.md。" --generate-notes

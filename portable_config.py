@@ -9,7 +9,8 @@ Windows 持久数据放在「程序所在目录 / data」：
 ``sys._MEIPASS`` 只用于定位打包进 EXE 的静态资源，绝不参与持久数据路径。
 数据目录不可创建或不可写时直接抛出中文错误，不静默回退到 ``%APPDATA%``；
 也不会自动迁移或删除旧 ``%APPDATA%`` 中的数据。
-Linux 使用 XDG_DATA_HOME/mihomo-instance-manager，不写安装目录。
+Linux 使用 XDG_DATA_HOME/mihomo-instance-manager，macOS 使用
+~/Library/Application Support/MihomoInstanceManager，不写安装目录或应用包。
 """
 
 from __future__ import annotations
@@ -48,7 +49,9 @@ def executable_dir() -> Path:
 
 
 def default_data_dir() -> Path:
-    """Windows 保持绿色目录；Linux 使用 XDG 用户数据目录。"""
+    """Windows 保持绿色目录；Linux 使用 XDG，macOS 使用 Application Support。"""
+    if sys.platform == 'darwin':
+        return Path.home() / 'Library/Application Support/MihomoInstanceManager'
     if sys.platform == "linux":
         value = os.environ.get("XDG_DATA_HOME", "")
         base = Path(value) if value and Path(value).is_absolute() else Path.home() / ".local/share"

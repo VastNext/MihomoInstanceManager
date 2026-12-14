@@ -1,4 +1,4 @@
-"""Windows 命名事件 / Linux 用户级文件锁与本地激活，不占用 TCP 端口。"""
+"""Windows 命名事件 / Unix 用户级文件锁与本地激活，不占用 TCP 端口。"""
 
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ from typing import Callable
 
 class SingleInstance:
     def __init__(self, name: str = r"Local\VastNext.MihomoInstanceManager.Activate") -> None:
-        self._linux = None
-        if sys.platform == "linux":
-            self._linux = _LinuxInstance(name)
-            self.is_primary = self._linux.is_primary
+        self._unix = None
+        if sys.platform in ('linux', 'darwin'):
+            self._unix = _UnixInstance(name)
+            self.is_primary = self._unix.is_primary
             return
         if sys.platform != "win32":
-            raise RuntimeError("单实例仅支持 Windows / Linux 桌面。")
+            raise RuntimeError("单实例仅支持 Windows、Linux 和 macOS 桌面。")
         self._kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         self._kernel.CreateEventW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR)
         self._kernel.CreateEventW.restype = wintypes.HANDLE
@@ -43,14 +43,14 @@ class SingleInstance:
         self._thread: threading.Thread | None = None
 
     def activate(self) -> None:
-        if self._linux is not None:
-            return self._linux.activate()
+        if self._unix is not None:
+            return self._unix.activate()
         if not self._kernel.SetEvent(self._handle):
             raise OSError(ctypes.get_last_error(), "无法唤起已运行的管理器。")
 
     def listen(self, callback: Callable[[], None]) -> None:
-        if self._linux is not None:
-            return self._linux.listen(callback)
+        if self._unix is not None:
+            return self._unix.listen(callback)
         if not self.is_primary:
             raise RuntimeError("只有主实例可以监听唤起事件。")
         if self._thread is not None:
@@ -68,8 +68,8 @@ class SingleInstance:
         self._thread.start()
 
     def close(self) -> None:
-        if self._linux is not None:
-            return self._linux.close()
+        if self._unix is not None:
+            return self._unix.close()
         self._stop.set()
         if self._thread is not None:
             self._thread.join(timeout=2)
@@ -78,7 +78,7 @@ class SingleInstance:
             self._handle = None
 
 
-class _LinuxInstance:
+class _UnixInstance:
     """同一用户共享文件锁与私有 Unix 数据报；不占用 TCP 端口。"""
 
     def __init__(self, name: str) -> None:

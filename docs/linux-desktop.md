@@ -48,7 +48,7 @@ bash build-linux.sh
 
 脚本每次使用全新 `build-linux.*` 暂存目录，不清空现有 `dist`、数据或 Windows 包。构建完成会输出目录路径；tar 打包保留执行权限。脚本本身不安装依赖、不下载核心、不创建系统服务。系统依赖不随包完全静态链接，不承诺旧 Ubuntu 或其他发行版。
 
-GitHub Actions 分别在 `windows-latest` 与 `ubuntu-24.04` 原生构建，两个任务成功后由单独 release 任务聚合产物。手动触发仅上传产物，不发版。
+GitHub Actions 分别在 `windows-latest`、`ubuntu-24.04`、macOS x86_64/arm64 各平台先运行 Python/Node 回归再原生构建，飞牛任务构建并测试 FPK；全部成功后由单独 release 任务聚合产物与校验和。手动触发仅上传产物，不发版。
 
 ## 真实验收清单
 

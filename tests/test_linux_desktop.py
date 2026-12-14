@@ -119,7 +119,7 @@ class LinuxDesktopTests(unittest.TestCase):
                 self.assertEqual(run.call_args.args[0], ['xdg-open', str(folder)])
 
 
-@unittest.skipUnless(sys.platform == 'linux', '需要真实 Linux 文件锁与 Unix socket')
+@unittest.skipUnless(sys.platform in ('linux', 'darwin'), '需要原生文件锁与 Unix socket')
 class LinuxSingleInstanceTests(unittest.TestCase):
     def test_activation_before_listen_and_separate_process(self):
         import subprocess
@@ -202,13 +202,16 @@ class LinuxArchiveTests(unittest.TestCase):
             self.assertNotIn('*.exe', str(bridge._window.create_file_dialog.call_args))
 
     def test_gzip_is_bounded_and_rejects_truncation_and_wrong_format(self):
-        from desktop_platform import extract_linux_core
+        from desktop_platform import extract_unix_core
+        platform = patch.object(sys, 'platform', 'linux')
+        platform.start()
+        self.addCleanup(platform.stop)
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / 'core'
             for payload in (gzip.compress(elf_core())[:-4], gzip.compress(b'MZ'), gzip.compress(elf_core() * 8)):
                 with self.assertRaises((ValueError, EOFError, OSError)):
-                    extract_linux_core(io.BytesIO(payload), target, limit=128)
-            extract_linux_core(io.BytesIO(gzip.compress(elf_core())), target, limit=128)
+                    extract_unix_core(io.BytesIO(payload), target, limit=128)
+            extract_unix_core(io.BytesIO(gzip.compress(elf_core())), target, limit=128)
             self.assertEqual(target.read_bytes(), elf_core())
 
     def test_unsupported_architecture_fails_before_network(self):

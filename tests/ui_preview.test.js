@@ -54,6 +54,15 @@ test('Linux 设置显示系统语言和安全退出提示，不显示 Windows �
   assert.match(ui.settingsView(), /Linux 不支持隐藏到托盘/);
 });
 
+test('macOS 复用全局设置并正确关闭选择框，Windows 仍可选择托盘', async () => {
+  const ui = loadUi();
+  assert.match(ui.settingsView(), /<option value="tray">[^<]+<\/option><\/select>/);
+  ui.setCall(async () => ({platform:'darwin', resolved_language:'en'}));
+  await ui.loadAppSettings();
+  assert.match(ui.settingsView(), /<option value="tray" disabled>[^<]+<\/option><\/select>/);
+  assert.doesNotMatch(ui.settingsView(), /Windows|Linux/);
+});
+
 function makeElement(id) {
   const el = {
     id,

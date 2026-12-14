@@ -198,14 +198,14 @@ class TrayRuntime:
 
     def get_close_behavior(self) -> str:
         """返回前端使用的 ``exit`` / ``tray``。"""
-        if sys.platform == "linux":
+        if sys.platform in ('linux', 'darwin'):
             return "exit"
         return ACTION_TO_BEHAVIOR[self._close_action]
 
     def set_close_behavior(self, behavior: str) -> str:
         """接收前端 ``exit`` / ``tray``，落盘为 ``quit`` / ``minimize``。"""
-        if sys.platform == "linux" and behavior == "tray":
-            raise ValueError(t("Linux 首版未启用托盘；关闭窗口将停止实例并退出。", "Tray is disabled on Linux; closing stops instances and exits."))
+        if sys.platform in ('linux', 'darwin') and behavior == "tray":
+            raise ValueError(t("当前平台未启用托盘；关闭窗口将停止实例并退出。", "Tray is disabled; closing stops instances and exits."))
         action = BEHAVIOR_TO_ACTION.get(behavior)
         if action is None:
             raise ValueError(t("关闭行为只能是 exit 或 tray。", "Close behavior must be exit or tray."))
@@ -233,6 +233,11 @@ class TrayRuntime:
     # ---------- 窗口操作 ----------
 
     def show_window(self) -> None:
+        if sys.platform == 'darwin':
+            from PyObjCTools import AppHelper
+            AppHelper.callAfter(self._window.restore)
+            self._window.show()
+            return
         if sys.platform == "linux":
             from linux_desktop import gtk_call
             gtk_call(lambda: (self._window.show(), self._window.restore()))
@@ -319,7 +324,7 @@ class TrayRuntime:
 
     def start(self) -> bool:
         """在后台线程启动托盘图标；成功返回 ``True``，重复调用无副作用。"""
-        if sys.platform == "linux":
+        if sys.platform in ('linux', 'darwin'):
             return False
         if self._tray_ready():
             return True

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from desktop_platform import core_name, core_asset_name, extract_linux_core, validate_linux_core, open_directory
+from desktop_platform import core_name, core_asset_name, extract_unix_core, validate_unix_core, open_directory
 
 from portable_config import (DEFAULT_DOWNLOAD_PROXY, PROXY_SETTINGS_FILENAME,
                              ensure_writable_dir, load_download_proxy,
@@ -68,7 +68,7 @@ class InstanceManager:
         self.catalog_path = base / "instances.json"
         self.core_path_file = base / "core-path.txt"
         self.core_dir = base / "core"
-        # 服务版可指定包内核心，桌面版仍使用原有 Windows 路径。
+        # 服务版可指定包内核心，桌面版按平台选择用户目录中的核心。
         self._injected_core_path = core_path.resolve() if core_path is not None else None
         self.proxy_settings_path = base / PROXY_SETTINGS_FILENAME
         self.core_dir.mkdir(parents=True, exist_ok=True)
@@ -515,12 +515,13 @@ class InstanceManager:
     def import_core(self, source: Path) -> Path:
         """将用户选择的核心复制进绿色版数据目录，不保留外部绝对路径。"""
         source = Path(source)
-        if not source.is_file() or (sys.platform != "linux" and source.suffix.lower() != ".exe"):
-            raise ValueError(t("请选择有效的 Mihomo EXE 核心文件。", "Select a valid Mihomo EXE core file."))
+        unix = sys.platform in ('linux', 'darwin')
+        if not source.is_file() or (not unix and source.suffix.lower() != ".exe"):
+            raise ValueError(t("请选择有效的 Mihomo 核心文件。", "Select a valid Mihomo core file."))
         target = self.core_path()
         if source.resolve() == target.resolve():
-            if sys.platform == "linux":
-                validate_linux_core(source)
+            if unix:
+                validate_unix_core(source)
                 source.chmod(0o700)
             return target
         if any(self.is_running(item.id) for item in self.list_instances()):
@@ -530,8 +531,8 @@ class InstanceManager:
             shutil.copyfile(source, staged)
             if not staged.stat().st_size:
                 raise ValueError(t("核心文件为空，未执行替换。", "Core file is empty; replacement cancelled."))
-            if sys.platform == "linux":
-                validate_linux_core(staged)
+            if unix:
+                validate_unix_core(staged)
                 staged.chmod(0o700)
             staged.replace(target)
         finally:
@@ -544,7 +545,7 @@ class InstanceManager:
         return _build_opener(proxy)
 
     def install_latest_core(self, progress=None, proxy: str | None = None) -> Path:
-        """安全安装当前桌面平台的官方 amd64 核心资产。
+        """安全安装当前桌面平台及架构的官方核心资产。
 
         默认使用用户保存的下载代理（初始为 ``DEFAULT_DOWNLOAD_PROXY``）；
         传 ``proxy`` 可临时覆盖，传空字符串表示显式直连。下载严格使用该配置，
@@ -592,10 +593,10 @@ class InstanceManager:
                 expected_size = int(asset.get("size", 0) or 0)
                 if expected_size and total != expected_size:
                     raise ValueError(t("下载文件大小与 GitHub 发布资产信息不一致。", "Download size does not match the GitHub release asset information."))
-                if sys.platform == "linux":
+                if sys.platform in ('linux', 'darwin'):
                     extracted = Path(temp) / "mihomo"
                     with archive.open("rb") as source:
-                        extract_linux_core(source, extracted)
+                        extract_unix_core(source, extracted)
                 else:
                     with zipfile.ZipFile(archive) as zf:
                         entries = zf.infolist()

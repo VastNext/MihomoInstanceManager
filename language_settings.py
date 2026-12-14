@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import locale
 import os
+import sys
 from contextvars import ContextVar
 from pathlib import Path
 
@@ -17,10 +18,22 @@ def translate(zh: str, en: str, **params) -> str:
     return (en if _language.get() == "en" else zh).format(**params)
 
 
+def _macos_ui_language() -> str:
+    """读取 LaunchServices 提供的首选语言，不依赖终端继承的环境变量。"""
+    try:
+        from Foundation import NSLocale
+        languages = NSLocale.preferredLanguages()
+        return str(languages[0]) if languages else ""
+    except (ImportError, AttributeError, IndexError, TypeError, OSError):
+        return ""
+
+
 def system_ui_language() -> str:
-    """优先 Windows 显示语言，失败后尝试区域设置，最终回退英文。"""
+    """优先桌面系统语言，失败后尝试区域设置，最终回退英文。"""
     tag = ""
-    if os.name == "nt":
+    if sys.platform == "darwin":
+        tag = _macos_ui_language()
+    elif os.name == "nt":
         try:
             import ctypes
             tag = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")

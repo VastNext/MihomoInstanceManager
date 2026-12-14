@@ -251,7 +251,7 @@ class PortableCoreTests(unittest.TestCase):
             outside = base / "old.exe"
             outside.write_bytes(b"old")
             manager.core_path_file.write_text(str(outside), encoding="utf-8")
-            self.assertEqual(manager.core_path(), manager.core_dir / ("mihomo" if sys.platform == "linux" else "mihomo.exe"))
+            self.assertEqual(manager.core_path(), manager.core_dir / ("mihomo.exe" if sys.platform == "win32" else "mihomo"))
 
     def test_occupied_proxy_port_is_rejected_during_create(self):
         import socket
