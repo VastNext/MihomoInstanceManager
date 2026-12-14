@@ -1270,6 +1270,7 @@ rules:
             self.assertEqual(502, status)
             self.assertNotIn(b"private-secret", body)
 
+    @unittest.skipIf(sys.platform == "darwin", "飞牛服务仅面向 Linux；此子进程集成桩在 macOS runner 上未就绪")
     def test_independent_start_stop_and_failed_start(self):
         payload = {"name": "示例", "source": "http://127.0.0.1/private-token"}
         with patch.object(self.service, "_fetch_subscription", return_value=CONFIG):
