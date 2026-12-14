@@ -8,10 +8,11 @@ if [[ "$(uname -s)" != Darwin ]] || [[ "$ARCH" != arm64 && "$ARCH" != x86_64 ]];
   printf '%s\n' '仅支持在 macOS arm64 或 x86_64 上构建同架构应用。' >&2
   exit 1
 fi
-if [[ ! -x "$PYTHON" ]]; then
+if ! PYTHON_PATH="$(command -v "$PYTHON" 2>/dev/null)" || [[ ! -x "$PYTHON_PATH" ]]; then
   printf '%s\n' '请先准备 macOS 虚拟环境并安装 requirements.txt。' >&2
   exit 1
 fi
+PYTHON="$PYTHON_PATH"
 "$PYTHON" - "$ARCH" <<'PY'
 import platform, sys
 machine = platform.machine()
